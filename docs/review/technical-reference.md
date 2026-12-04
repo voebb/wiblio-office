@@ -277,11 +277,9 @@ synchronization and no automatic remote deletion. See
 - **Legacy remnants in this snapshot:** the unused
   [`templates/modal/nextcloud-file-name-modal.hbs`](../../templates/modal/nextcloud-file-name-modal.hbs)
   has no current caller and is excluded from the runtime archive.
-  [`lib/tasks/nextcloud_office.rake`](../../lib/tasks/nextcloud_office.rake)
-  still declares a share-link migration that references the removed
-  `ShareLinkMigration` class. The file is included by the `lib/` archive
-  allowlist; the task is not a supported migration path. The runtime package
-  test does not validate Rake task invocation.
+  The snapshot shipped the retired `nextcloud_office:migrate_share_links`
+  task, which referenced the removed `ShareLinkMigration` class. The review
+  fix removes the task from the plugin and its runtime archive.
 
 ## 7. Verification and release status
 

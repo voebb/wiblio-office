@@ -91,7 +91,10 @@ module ::DiscourseNextcloudOffice
       unless AttachmentPromotionService.authorizes?(current_user, post)
         raise RequestError.new(:promotion_not_available, status: :not_found)
       end
-      render json: AttachmentPromotionService.inventory(post).merge(post_operation_key(:promotion, post))
+      render json:
+               AttachmentPromotionService.inventory(post, user: current_user).merge(
+                 post_operation_key(:promotion, post),
+               )
     end
 
     def create_attachment_promotion

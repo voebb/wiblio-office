@@ -20,6 +20,7 @@ module ::DiscourseNextcloudOffice
       return response(existing) if existing&.state == "applied"
 
       entry = find_entry(post, payload)
+      authorize_source!(user, entry.upload)
       payload.bind_upload!(entry.upload)
       verify_post!(post, payload)
       stale =
@@ -61,11 +62,15 @@ module ::DiscourseNextcloudOffice
       raise RequestError.new(code, status: status), cause: nil
     end
 
-    def self.inventory(post)
+    def self.inventory(post, user:)
+      guardian = user.guardian
       {
         post_version: post.version,
         raw_digest: Digest::SHA256.hexdigest(post.raw.to_s),
-        attachments: PostAttachmentInventory.entries(post).map { |entry| serialize(entry) },
+        attachments:
+          PostAttachmentInventory
+            .entries(post)
+            .filter_map { |entry| serialize(entry) if guardian.can_see_upload?(entry.upload) },
       }
     end
 
@@ -95,6 +100,7 @@ module ::DiscourseNextcloudOffice
         raise RequestError.new(:promotion_conflict, status: :conflict)
       end
 
+      authorize_source!(user, entry.upload.reload)
       result = promotion.result&.stringify_keys
       if result.nil?
         result = transfer(user, entry, payload).stringify_keys
@@ -120,6 +126,7 @@ module ::DiscourseNextcloudOffice
       post.reload
       user.reload if SiteSetting.nextcloud_office_category_moderators_only
       authorize!(user, post)
+      authorize_source!(user, entry.upload.reload)
       verify_post!(post, payload)
 
       raw = post.raw.to_s
@@ -229,6 +236,12 @@ module ::DiscourseNextcloudOffice
       unless self.class.authorizes?(user, post)
         code = SiteSetting.nextcloud_office_category_moderators_only ? :cloud_action_not_allowed : :promotion_not_available
         raise RequestError.new(code, status: :not_found)
+      end
+    end
+
+    def authorize_source!(user, upload)
+      unless user.guardian.can_see_upload?(upload)
+        raise RequestError.new(:promotion_not_available, status: :not_found)
       end
     end
 

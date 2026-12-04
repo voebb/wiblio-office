@@ -243,6 +243,35 @@ RSpec.describe "Office attachment promotions" do
     expect(a_request(:any, /cloud\.example\.com/)).not_to have_been_made
   end
 
+  it "withholds the source and rejects the copy when the upload stops being readable" do
+    upload = native_upload
+    post = publish(upload)
+    selector = entries_for(post).first.fetch("selector")
+    original_raw = post.raw
+    upload.update_columns(secure: true)
+
+    expect(entries_for(post)).to be_empty
+
+    promote(post, upload, selector)
+
+    expect(response.status).to eq(404)
+    expect(response.parsed_body["error_code"]).to eq("promotion_not_available")
+    expect(post.reload.raw).to eq(original_raw)
+    expect(@office_files).to be_empty
+  end
+
+  it "can copy a protected upload when the editor can see its access-control post" do
+    upload = native_upload
+    post = publish(upload)
+    upload.update_columns(secure: true, access_control_post_id: post.id)
+    selector = entries_for(post).first.fetch("selector")
+
+    promote(post, upload, selector)
+
+    expect(response.status).to eq(200)
+    expect(post.reload.raw).to include(response.parsed_body.fetch("url"))
+  end
+
   it "applies a verified copy after a concurrent edit conflict without uploading it again" do
     upload = native_upload
     post = publish(upload)

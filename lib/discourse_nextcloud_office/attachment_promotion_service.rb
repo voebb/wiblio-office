@@ -131,7 +131,7 @@ module ::DiscourseNextcloudOffice
 
       raw = post.raw.to_s
       start, finish = occurrence_range(raw, entry)
-      start, finish = expanded_reference_range(raw, start, finish)
+      start, finish = expanded_reference_range(raw, start, finish, entry.upload, post.locale)
       new_raw = replace_with_standalone_url(raw, start, finish, result.fetch("url"))
 
       revised =
@@ -161,18 +161,43 @@ module ::DiscourseNextcloudOffice
       [start, start + text.length]
     end
 
-    # A native attachment is markdown around the short URL. Replacing only the
-    # URL would leave a broken link wrapper and the human-readable size behind.
-    def expanded_reference_range(raw, start, finish)
-      left = start
-      if raw[0...start].end_with?("](")
-        bracket = raw.rindex("[", start)
-        left = bracket if bracket && bracket >= 0 && raw[bracket...start].match?(/\A\[[^\]]*\]\(\z/)
+    def expanded_reference_range(raw, start, finish, upload, locale)
+      return start, finish unless raw[finish] == ")" && raw[0...start].end_with?("](")
+
+      bracket = raw.rindex("[", start)
+      prefix = raw[bracket...start] if bracket
+      return start, finish unless prefix&.match?(/\A\[[^\]\n]*\]\(\z/)
+
+      finish += 1
+      if prefix.end_with?("|attachment](")
+        finish += attachment_size_suffix_length(raw[finish..], upload, locale)
       end
-      right = finish
-      suffix_match = raw[finish..].to_s.match(/\A\)(?: \([^)\n]{1,40}\))?/)
-      right += suffix_match[0].length if suffix_match
-      [left, right]
+      [bracket, finish]
+    end
+
+    def attachment_size_suffix_length(text, upload, locale)
+      return 0 unless text.start_with?(" (")
+
+      [locale, I18n.locale, I18n.default_locale].compact.uniq.each do |language|
+        next unless I18n.locale_available?(language)
+
+        # The browser renders fractional storage units with one decimal place.
+        sizes = [
+          ActiveSupport::NumberHelper.number_to_human_size(upload.filesize, locale: language),
+          ActiveSupport::NumberHelper.number_to_human_size(
+            upload.filesize,
+            locale: language,
+            precision: 1,
+            significant: false,
+            strip_insignificant_zeros: false,
+          ),
+        ]
+        sizes.each do |size|
+          suffix = " (#{size})"
+          return suffix.length if text.start_with?(suffix)
+        end
+      end
+      0
     end
 
     def replace_with_standalone_url(raw, start, finish, url)

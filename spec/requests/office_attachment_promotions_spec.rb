@@ -29,7 +29,7 @@ RSpec.describe "Office attachment promotions" do
   end
 
   def reference(upload)
-    "[#{upload.original_filename}|attachment](#{upload.short_url}) (32 Bytes)"
+    upload.to_markdown
   end
 
   def publish(upload, before_text: "Keep before.", after_text: "Keep after.", extra: nil)
@@ -186,6 +186,35 @@ RSpec.describe "Office attachment promotions" do
     expect(@office_files.size).to eq(1)
     expect(upload.reload).to be_persisted
     expect(a_request(:delete, /.*/)).not_to have_been_made
+  end
+
+  it "preserves user-written parentheses immediately after an attachment without its size suffix" do
+    upload = native_upload
+    attachment = UploadMarkdown.new(upload).attachment_markdown(with_filesize: false)
+    post = Fabricate(:post, user: author, raw: "Keep before.\n\n#{attachment} (December version)")
+    post.link_post_uploads
+    selector = entries_for(post).first.fetch("selector")
+
+    promote(post, upload, selector)
+
+    expect(response.status).to eq(200)
+    expect(post.reload.raw).to include("Keep before.", "(December version)")
+    expect(post.raw).not_to include(attachment)
+  end
+
+  it "replaces the attachment size formatted by the browser and preserves the following note" do
+    upload = native_upload
+    attachment = UploadMarkdown.new(upload).attachment_markdown(with_filesize: false)
+    raw = "Keep before.\n\n#{attachment} (1.0 KB) (December version)"
+    post = Fabricate(:post, user: author, raw: raw)
+    post.link_post_uploads
+    selector = entries_for(post).first.fetch("selector")
+
+    promote(post, upload, selector)
+
+    expect(response.status).to eq(200)
+    expect(post.reload.raw).to include("(December version)")
+    expect(post.raw).not_to include("(1.0 KB)")
   end
 
   it "applies the same promotion through a staff member without a second copy" do

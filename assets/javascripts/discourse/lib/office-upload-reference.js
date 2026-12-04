@@ -89,8 +89,9 @@ export default class OfficeUploadReference {
     if (!this.isCurrent(composer)) {
       return false;
     }
-    const index =
-      this.expectedRaw.slice(0, this.start).split(this.text).length - 1;
+    const before = this.expectedRaw.slice(0, this.start);
+    const after = this.expectedRaw.slice(this.start + this.text.length);
+    const index = before.split(this.text).length - 1;
     appEvents.trigger(
       "composer:replace-text",
       this.text,
@@ -103,6 +104,22 @@ export default class OfficeUploadReference {
     );
     this.valid = false;
     await new Promise((resolve) => next(resolve));
-    return true;
+
+    if (
+      composer.model !== this.model ||
+      this.model.draftKey !== this.draftKey
+    ) {
+      return false;
+    }
+
+    const reply = (this.model.reply ?? "").trim();
+    const prefix = before.trim();
+    const suffix = after.trim();
+    return (
+      reply.startsWith(prefix) &&
+      reply.endsWith(suffix) &&
+      reply.slice(prefix.length, reply.length - suffix.length).trim() ===
+        result.url
+    );
   }
 }

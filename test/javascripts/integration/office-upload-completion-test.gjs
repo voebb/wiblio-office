@@ -2,8 +2,9 @@ import { destroy } from "@ember/destroyable";
 import EmberObject from "@ember/object";
 import { getOwner, setOwner } from "@ember/owner";
 import { run } from "@ember/runloop";
-import { render, settled, waitUntil } from "@ember/test-helpers";
+import { click, render, settled, waitUntil } from "@ember/test-helpers";
 import { module, test } from "qunit";
+import ModalContainer from "discourse/components/modal-container";
 import { USER_OPTION_COMPOSITION_MODES } from "discourse/lib/constants";
 import { getUploadMarkdown } from "discourse/lib/uploads";
 import UppyComposerUpload from "discourse/lib/uppy/composer-upload";
@@ -11,6 +12,7 @@ import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender from "discourse/tests/helpers/create-pretender";
 import { createFile } from "discourse/tests/helpers/qunit-helpers";
 import DEditor from "discourse/ui-kit/d-editor";
+import OfficeDestination from "discourse/plugins/discourse-nextcloud-office/discourse/components/modal/nextcloud-office-destination";
 import OfficeUploadObserver from "discourse/plugins/discourse-nextcloud-office/discourse/lib/office-upload-observer";
 import OfficeUploadReference from "discourse/plugins/discourse-nextcloud-office/discourse/lib/office-upload-reference";
 
@@ -33,14 +35,11 @@ module(
         url: "/uploads/choice-same.docx",
         short_url: "upload://ChoiceSame.docx",
       };
-      this.set(
-        "model",
-        EmberObject.create({
-          privateMessage: false,
-          draftKey: "completed-source",
-          reply: `Keep original.\n\n${getUploadMarkdown(this.upload)}\n\nMore text.`,
-        })
-      );
+      this.model = EmberObject.create({
+        privateMessage: false,
+        draftKey: "completed-source",
+        reply: `Keep original.\n\n${getUploadMarkdown(this.upload)}\n\nMore text.`,
+      });
       this.composer.model = this.model;
       this.parent = {};
       setOwner(this.parent, owner);
@@ -97,6 +96,80 @@ module(
       this.events.off("office-choice:upload-success", this.onCompleted);
       run(() => destroy(this.parent));
       this.input.remove();
+    });
+
+    test("keeps the Nextcloud link visible when the rich editor cannot replace the attachment", async function (assert) {
+      const upload = { ...this.upload, original_filename: "_Plan.docx" };
+      const before = "Keep original.";
+      const draft = `${before}\n\n${getUploadMarkdown(upload)}`;
+      this.model.set("reply", draft);
+      const reference = OfficeUploadReference.capture(
+        { model: this.model, draftKey: this.model.draftKey, before },
+        upload
+      );
+      const result = {
+        success: true,
+        url: "https://cloud.example.com/s/SyntheticCopy",
+        file_name: upload.original_filename,
+        file_type: upload.extension,
+      };
+      pretender.post("/nextcloud-office/upload-transfers", () => [
+        200,
+        { "Content-Type": "application/json" },
+        JSON.stringify(result),
+      ]);
+
+      const mode = USER_OPTION_COMPOSITION_MODES.rich;
+      await render(
+        <template>
+          <DEditor
+            @composerEvents={{true}}
+            @forceEditorMode={{mode}}
+            @onSetup={{this.setupUpload}}
+            @value={{this.model.reply}}
+          />
+          <ModalContainer />
+        </template>
+      );
+      assert.true(
+        reference.isCurrent(this.composer),
+        "the source still matches the draft"
+      );
+      const office = this.owner.lookup("service:nextcloud-office");
+      office.start();
+      this.owner.lookup("service:modal").show(OfficeDestination, {
+        model: {
+          fileName: upload.original_filename,
+          fileType: upload.extension,
+          operationKey: reference.operationKey,
+          transfer: (data, operationKey) =>
+            office.transferUpload(upload.id, data, operationKey),
+          applyResult: (copy) =>
+            reference.replace(this.composer, this.events, copy),
+        },
+      });
+      await settled();
+
+      const dialog = ".nextcloud-office-destination";
+      await click(`${dialog} input[value="nextcloud"]`);
+      await click(`${dialog} button[type="submit"]`);
+
+      assert.strictEqual(this.model.reply, draft, "keeps the original draft");
+      assert
+        .dom(".ProseMirror a.attachment")
+        .hasText(
+          upload.original_filename,
+          "keeps the original attachment in the editor"
+        );
+      assert
+        .dom(`${dialog} [role="status"]`)
+        .includesText(
+          "original attachment is unchanged",
+          "explains why the dialog stays open"
+        );
+      assert
+        .dom(`${dialog} a`)
+        .hasAttribute("href", result.url, "makes the verified copy available");
     });
 
     ["markdown", "rich"].forEach((mode) => {

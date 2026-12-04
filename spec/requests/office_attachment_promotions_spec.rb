@@ -236,6 +236,75 @@ RSpec.describe "Office attachment promotions" do
     expect(post.reload.version).to eq(first["post_version"])
   end
 
+  it "reuses the completed result when an author and staff promote the same reference concurrently" do
+    upload = native_upload
+    post = publish(upload)
+    selector = entries_for(post).first.fetch("selector")
+    previous_version = post.version
+    first_payload =
+      DiscourseNextcloudOffice::AttachmentPromotionPayload.new(
+        ActionController::Parameters.new(
+          upload_id: upload.id.to_s,
+          destination: "nextcloud",
+          reference_selector: selector,
+          expected_version: previous_version,
+          expected_raw_digest: Digest::SHA256.hexdigest(post.raw),
+          operation_key: "author-#{upload.id}",
+        ),
+      ).validate!
+    first_result = nil
+
+    # Let the author finish while the staff request is about to acquire its lock.
+    allow(DistributedMutex).to receive(
+      :synchronize,
+    ).and_wrap_original do |lock, key, **options, &block|
+      if key.start_with?("office-promotion:") && first_payload
+        payload = first_payload
+        first_payload = nil
+        first_result =
+          DiscourseNextcloudOffice::AttachmentPromotionService.new(
+            DiscourseNextcloudOffice::Configuration.current,
+          ).promote(user: author, post: Post.find(post.id), payload: payload)
+      end
+      lock.call(key, **options, &block)
+    end
+
+    sign_in(admin)
+    promote(post, upload, selector, operation_key: "staff-#{upload.id}")
+
+    expect(response.status).to eq(200), response.body
+    expect(response.parsed_body).to eq(first_result)
+    expect(@office_files.size).to eq(1)
+    expect(@office_share_id).to eq(1)
+    expect(post.reload.version).to eq(previous_version + 1)
+    expect(post.raw).to include(first_result.fetch("url"))
+    promotion = DiscourseNextcloudOffice::AttachmentPromotion.find_by!(post_id: post.id)
+    expect(promotion.state).to eq("applied")
+    expect(promotion.post_version).to eq(post.version)
+  end
+
+  it "rolls back the post revision if saving the applied promotion fails" do
+    upload = native_upload
+    post = publish(upload)
+    selector = entries_for(post).first.fetch("selector")
+    previous_version = post.version
+    original_raw = post.raw
+    allow_any_instance_of(DiscourseNextcloudOffice::AttachmentPromotion).to receive(
+      :mark_applied!,
+    ).and_raise(
+      DiscourseNextcloudOffice::RequestError.new(:operation_unknown, status: :bad_gateway),
+    )
+
+    promote(post, upload, selector)
+
+    expect(response.status).to eq(502)
+    expect(post.reload.raw).to eq(original_raw)
+    expect(post.version).to eq(previous_version)
+    expect(@office_files.size).to eq(1)
+    promotion = DiscourseNextcloudOffice::AttachmentPromotion.find_by!(post_id: post.id)
+    expect(promotion.state).to eq("remote_verified")
+  end
+
   it "distinguishes two identical references and leaves the other occurrence untouched" do
     upload = native_upload
     post = publish(upload, extra: reference(upload))

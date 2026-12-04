@@ -16,43 +16,11 @@ module ::DiscourseNextcloudOffice
     def promote(user:, post:, payload:)
       authorize!(user, post)
       PostOperationKey.verify!(payload.operation_key, :promotion, user:, post:)
-      existing = find_existing(post, payload)
-      return response(existing) if existing&.state == "applied"
-
-      entry = find_entry(post, payload)
-      authorize_source!(user, entry.upload)
-      payload.bind_upload!(entry.upload)
-      verify_post!(post, payload)
-      stale =
-        AttachmentPromotion.find_by(
-          post_id: post.id,
-          upload_id: entry.upload.id,
-          reference_selector: payload.reference_selector,
-        )
-      promotion =
-        existing ||
-          if stale
-            if stale.state != "applied"
-              raise RequestError.new(:promotion_conflict, status: :conflict)
-            end
-            stale.reactivate!(operation_key: payload.operation_key, user: user)
-            stale
-          else
-            AttachmentPromotion.claim!(
-              post: post,
-              upload: entry.upload,
-              reference_selector: payload.reference_selector,
-              source_sha1: entry.upload.sha1,
-              user: user,
-              operation_key: payload.operation_key,
-            )
-          end
-
+      lock = "office-promotion:#{post.id}:#{payload.upload_id}:#{payload.reference_selector}"
       Timeout.timeout(MAX_SECONDS) do
-        DistributedMutex.synchronize(
-          "office-promotion:#{promotion.id}",
-          validity: MAX_SECONDS + 10,
-        ) { run_locked(promotion, user, post, entry, payload) }
+        DistributedMutex.synchronize(lock, validity: MAX_SECONDS + 10) do
+          run_locked(user.reload, post.reload, payload)
+        end
       end
     rescue Timeout::Error
       raise RequestError.new(:operation_unknown, status: :gateway_timeout), cause: nil
@@ -90,17 +58,40 @@ module ::DiscourseNextcloudOffice
 
     private
 
-    def run_locked(promotion, user, post, entry, payload)
-      authorize!(user.reload, post.reload) if SiteSetting.nextcloud_office_category_moderators_only
-
-      case promotion.state
-      when "applied"
+    def run_locked(user, post, payload)
+      authorize!(user, post)
+      promotion =
+        AttachmentPromotion.find_by(
+          post_id: post.id,
+          upload_id: payload.upload_id,
+          reference_selector: payload.reference_selector,
+        )
+      if promotion&.state == "applied" && applied_in_post?(promotion, post)
         return response(promotion)
+      end
+
+      entry = find_entry(post, payload)
+      authorize_source!(user, entry.upload)
+      payload.bind_upload!(entry.upload)
+      verify_post!(post, payload)
+
+      case promotion&.state
+      when nil
+        promotion =
+          AttachmentPromotion.claim!(
+            post: post,
+            upload: entry.upload,
+            reference_selector: payload.reference_selector,
+            source_sha1: entry.upload.sha1,
+            user: user,
+            operation_key: payload.operation_key,
+          )
+      when "applied"
+        promotion.reactivate!(operation_key: payload.operation_key, user: user)
       when "conflict"
         raise RequestError.new(:promotion_conflict, status: :conflict)
       end
 
-      authorize_source!(user, entry.upload.reload)
       result = promotion.result&.stringify_keys
       if result.nil?
         result = transfer(user, entry, payload).stringify_keys
@@ -135,17 +126,20 @@ module ::DiscourseNextcloudOffice
       new_raw = replace_with_standalone_url(raw, start, finish, result.fetch("url"))
 
       revised =
-        PostRevisor.new(post, post.topic).revise!(
-          user,
-          { raw: new_raw, edit_reason: I18n.t("nextcloud_office.promotion.edit_reason") },
-          expected_raw: raw,
-        )
+        PostRevisor
+          .new(post, post.topic)
+          .revise!(
+            user,
+            { raw: new_raw, edit_reason: I18n.t("nextcloud_office.promotion.edit_reason") },
+            expected_raw: raw,
+          ) do
+            # Persist the applied state in the same transaction as the post revision.
+            promotion.mark_applied!(post.version)
+          end
       unless revised
-        promotion.update!(error_code: "post_changed")
+        promotion.reload.update!(error_code: "post_changed")
         raise RequestError.new(:post_changed, status: :conflict)
       end
-
-      promotion.mark_applied!(post.reload.version)
     end
 
     def occurrence_range(raw, entry)
@@ -219,21 +213,11 @@ module ::DiscourseNextcloudOffice
       raise RequestError.new(:promotion_not_available, status: :not_found)
     end
 
-    def find_existing(post, payload)
-      promotion =
-        AttachmentPromotion.find_by(
-          post_id: post.id,
-          upload_id: payload.upload_id,
-          reference_selector: payload.reference_selector,
-        )
-      return nil if promotion.nil?
-      return nil if promotion.state == "conflict"
-      return promotion unless promotion.state == "applied"
-
+    def applied_in_post?(promotion, post)
       url = promotion.result&.fetch("url", nil)
-      url.present? && linked_in_post?(post, url) ? promotion : nil
+      url.present? && linked_in_post?(post, url)
     rescue RequestError, KeyError
-      nil
+      false
     end
 
     # The stored URL and the post may use different link forms for the same

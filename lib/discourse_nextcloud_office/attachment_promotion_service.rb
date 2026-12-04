@@ -67,6 +67,7 @@ module ::DiscourseNextcloudOffice
           reference_selector: payload.reference_selector,
         )
       if promotion&.state == "applied" && applied_in_post?(promotion, post)
+        verify_share_protection!(promotion, promotion.result, user, payload)
         return response(promotion)
       end
 
@@ -93,13 +94,50 @@ module ::DiscourseNextcloudOffice
       end
 
       result = promotion.result&.stringify_keys
-      if result.nil?
+      if result
+        verify_share_protection!(promotion, result, user, payload)
+      else
         result = transfer(user, entry, payload).stringify_keys
-        promotion.mark_remote_verified!(result)
+        promotion.mark_remote_verified!(result, payload.share_password)
       end
 
       apply_revision!(promotion, user, post, entry, result, payload)
       response(promotion)
+    end
+
+    def verify_share_protection!(promotion, result, user, payload)
+      password = payload.share_password
+      if result["has_password"] == password.present?
+        return if password.blank?
+
+        matches = promotion.share_password_matches?(password)
+        matches = legacy_share_password_matches?(promotion, result, user, payload) if matches.nil?
+        return if matches
+      end
+
+      raise RequestError.new(:promotion_conflict, status: :conflict)
+    end
+
+    def legacy_share_password_matches?(promotion, result, user, payload)
+      operation =
+        Operation.find_by(
+          user_id: promotion.initiated_by_user_id,
+          operation_key: result["operation_key"],
+          state: "completed",
+        )
+      return false unless operation&.result == result
+
+      upload = promotion.upload
+      return false unless upload && user.guardian.can_see_upload?(upload)
+
+      payload.bind_upload!(upload)
+      UploadSource.open(upload, user: user, format: payload.file_type) do |source|
+        digest = Digest::SHA256.file(source.path).hexdigest
+        ActiveSupport::SecurityUtils.secure_compare(
+          operation.fingerprint,
+          Operation.fingerprint(payload, digest: digest),
+        )
+      end
     end
 
     def transfer(user, entry, payload)

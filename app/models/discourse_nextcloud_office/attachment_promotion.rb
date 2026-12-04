@@ -40,11 +40,14 @@ module ::DiscourseNextcloudOffice
     end
 
     def result
-      return nil if encrypted_result.blank?
+      stored_result&.except("share_password_fingerprint")
+    end
 
-      self.class.decrypt(encrypted_result)
-    rescue ActiveSupport::MessageEncryptor::InvalidMessage
-      raise RequestError.new(:operation_unavailable, status: :service_unavailable), cause: nil
+    def share_password_matches?(password)
+      fingerprint = stored_result&.fetch("share_password_fingerprint", nil)
+      return if fingerprint.nil?
+
+      ActiveSupport::SecurityUtils.secure_compare(fingerprint, share_password_fingerprint(password))
     end
 
     def bind_operation!(operation)
@@ -55,18 +58,27 @@ module ::DiscourseNextcloudOffice
       update!(operation_key: operation.operation_key)
     end
 
-    def mark_remote_verified!(operation_result)
+    def mark_remote_verified!(operation_result, share_password = nil)
       raise RequestError.new(:promotion_conflict, status: :conflict) if state == "applied"
 
-      if result && result != operation_result
-        raise RequestError.new(:promotion_conflict, status: :conflict)
+      proof = stored_result
+      if proof
+        if proof.except("share_password_fingerprint") != operation_result
+          raise RequestError.new(:promotion_conflict, status: :conflict)
+        end
+      else
+        proof = operation_result
+        if share_password.present?
+          proof =
+            proof.merge("share_password_fingerprint" => share_password_fingerprint(share_password))
+        end
       end
 
       update!(
         state: "remote_verified",
         error_code: nil,
         remote_verified_at: remote_verified_at || Time.current,
-        encrypted_result: self.class.encrypt(operation_result),
+        encrypted_result: self.class.encrypt(proof),
       )
     end
 
@@ -114,6 +126,25 @@ module ::DiscourseNextcloudOffice
           32,
         )
       ActiveSupport::MessageEncryptor.new(key, cipher: "aes-256-gcm", serializer: JSON)
+    end
+
+    private
+
+    def stored_result
+      return nil if encrypted_result.blank?
+
+      self.class.decrypt(encrypted_result)
+    rescue ActiveSupport::MessageEncryptor::InvalidMessage
+      raise RequestError.new(:operation_unavailable, status: :service_unavailable), cause: nil
+    end
+
+    def share_password_fingerprint(password)
+      key =
+        Rails.application.key_generator.generate_key(
+          "discourse-nextcloud-office/promotion-password",
+          32,
+        )
+      OpenSSL::HMAC.hexdigest("SHA256", key, "#{id}:#{password}")
     end
   end
 end

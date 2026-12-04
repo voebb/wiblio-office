@@ -305,6 +305,82 @@ RSpec.describe "Office attachment promotions" do
     expect(promotion.state).to eq("remote_verified")
   end
 
+  it "keeps an unprotected verified copy out of the post when the retry requests a password" do
+    upload = native_upload
+    post = publish(upload)
+    selector = entries_for(post).first.fetch("selector")
+    original_raw = post.raw
+    promotion =
+      DiscourseNextcloudOffice::AttachmentPromotion.claim!(
+        post: post,
+        upload: upload,
+        reference_selector: selector,
+        source_sha1: upload.sha1,
+        user: author,
+        operation_key: "promote-#{upload.id}",
+      )
+    result = { "url" => "https://cloud.example.com/s/OpenCopy", "has_password" => false }
+    promotion.mark_remote_verified!(result)
+
+    promote(post, upload, selector, share_password: "synthetic-password")
+
+    expect(response.status).to eq(409)
+    expect(response.parsed_body).to include("error_code" => "promotion_conflict")
+    expect(response.parsed_body).not_to have_key("url")
+    expect(post.reload.raw).to eq(original_raw)
+    expect(promotion.reload.state).to eq("remote_verified")
+    expect(a_request(:put, /remote\.php/)).not_to have_been_made
+  end
+
+  [true, false].each do |legacy_result|
+    proof = legacy_result ? "the original operation journal" : "the durable password fingerprint"
+    it "checks the original password against #{proof} when reusing a protected copy" do
+      upload = native_upload
+      post = publish(upload)
+      selector = entries_for(post).first.fetch("selector")
+      original_raw = post.raw
+      password = "synthetic-password"
+      fail_revision = true
+      allow_any_instance_of(DiscourseNextcloudOffice::AttachmentPromotion).to receive(
+        :mark_applied!,
+      ).and_wrap_original do |mark_applied, version|
+        if fail_revision
+          raise DiscourseNextcloudOffice::RequestError.new(:operation_unknown, status: :bad_gateway)
+        end
+        mark_applied.call(version)
+      end
+
+      promote(post, upload, selector, share_password: password)
+      expect(response.status).to eq(502)
+      fail_revision = false
+      promotion = DiscourseNextcloudOffice::AttachmentPromotion.find_by!(post_id: post.id)
+      if legacy_result
+        promotion.update!(
+          encrypted_result: DiscourseNextcloudOffice::AttachmentPromotion.encrypt(promotion.result),
+        )
+      else
+        DiscourseNextcloudOffice::Operation.delete_all
+      end
+
+      promote(post, upload, selector, share_password: "different-password")
+      expect(response.status).to eq(409)
+      expect(response.parsed_body).not_to have_key("url")
+      expect(post.reload.raw).to eq(original_raw)
+
+      promote(post, upload, selector, share_password: password)
+      expect(response.status).to eq(200), response.body
+      expect(response.parsed_body).to include("has_password" => true)
+      expect(response.parsed_body).not_to have_key("share_password_fingerprint")
+      expect(post.reload.raw).to include(response.parsed_body.fetch("url"))
+
+      promote(post, upload, selector, share_password: "different-password")
+      expect(response.status).to eq(409)
+      expect(response.parsed_body).not_to have_key("url")
+      expect(@office_files.size).to eq(1)
+      expect(@office_share_id).to eq(1)
+    end
+  end
+
   it "distinguishes two identical references and leaves the other occurrence untouched" do
     upload = native_upload
     post = publish(upload, extra: reference(upload))

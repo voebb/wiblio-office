@@ -17,6 +17,11 @@ OCS-Antwort) stoppt den neuen Vorgang vor der Dateierstellung. Die
 prüft das Passwort beim Anlegen der Freigabe weiterhin. FormKits
 Feldbeschreibung ist im Ziel-Core `05445c3bf999c5502ccbe1e13539a15e88d9c9a9`
 und im lokalen Prüf-Core `e562694f3bb` verfügbar.
+Auf der lokalen Nextcloud-Testinstanz gelten für Freigaben mindestens zehn
+Zeichen und ein Verbot häufig verwendeter Passwörter. Das entspricht der
+[Standardkonfiguration der Password-Policy-App](https://github.com/nextcloud/password_policy/blob/master/lib/PasswordPolicyConfig.php#L732-L755).
+Der Dialog kennzeichnet diese Werte als Standard, da Administratoren die
+Regeln für Freigaben anpassen können.
 
 Skill-Einbindung 2026-11-16: sechs offizielle
 [Discourse-Skills](https://github.com/discourse/discourse/tree/97a293bfc64a3f82f2a907aeb2b74abc0063c22d/.skills)

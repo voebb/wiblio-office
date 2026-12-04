@@ -8,7 +8,7 @@ de:
       pptx: "PowerPoint-Präsentation erstellen"
       file_name: "Dateiname"
       password: "Freigabepasswort"
-      password_hint: "Nextcloud prüft die Mindestlänge und weitere Regeln dieser Instanz. Verwende ein langes, zufällig erzeugtes Passwort, am besten aus einem Passwortmanager."
+      password_hint: "Nextclouds Standard-Passwortrichtlinie verlangt mindestens 10 Zeichen und lehnt häufig verwendete Passwörter ab. Deine Instanz kann andere Regeln vorgeben."
       create: "Dokument erstellen"
       public_link: "Es entsteht ein öffentlicher Bearbeitungslink. Discourse-Themen- und Gruppenrechte schützen ihn nicht."
       retry: "Die Erstellung ist noch nicht bestätigt. Mit denselben Werten erneut versuchen; keinen neuen Vorgang starten."

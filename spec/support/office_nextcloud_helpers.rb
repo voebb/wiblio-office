@@ -10,6 +10,11 @@ module OfficeNextcloudHelpers
     dav = %r{\Ahttps://cloud\.example\.com#{Regexp.escape(dav_root)}/}
     ocs = %r{\Ahttps://cloud\.example\.com/ocs/v2\.php/apps/files_sharing/api/v1/shares(?:\?|$)}
 
+    stub_request(
+      :post,
+      "https://cloud.example.com/ocs/v2.php/apps/password_policy/api/v1/validate?format=json",
+    ).to_return(status: 404)
+
     stub_request(:put, dav)
       .with(headers: { "If-None-Match" => "*" })
       .to_return do |request|

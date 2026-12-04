@@ -6,6 +6,7 @@ import {
   composerTarget,
   sameComposerTarget,
 } from "../lib/office-composer-target.js";
+import { officeErrorCode } from "../lib/office-errors.js";
 import { standaloneOfficeUrl } from "../lib/office-markdown.js";
 
 export default class NextcloudOffice extends Service {
@@ -74,19 +75,30 @@ export default class NextcloudOffice extends Service {
   }
 
   async createDocument(data, operationKey, target) {
-    this.pendingOperation = {
+    const pending = {
       operationKey,
       fileType: data.file_type,
       fileName: data.file_name,
       ...(target && { target }),
     };
-    const result = await ajax("/nextcloud-office/documents", {
-      type: "POST",
-      data: { ...data, ...target, operation_key: operationKey },
-    });
-    this.#accept(result);
-    this.pendingOperation = null;
-    return result;
+    this.pendingOperation = pending;
+    try {
+      const result = await ajax("/nextcloud-office/documents", {
+        type: "POST",
+        data: { ...data, ...target, operation_key: operationKey },
+      });
+      this.#accept(result);
+      this.pendingOperation = null;
+      return result;
+    } catch (error) {
+      if (
+        this.pendingOperation === pending &&
+        officeErrorCode(error) === "share_password_rejected"
+      ) {
+        this.pendingOperation = null;
+      }
+      throw error;
+    }
   }
 
   async transfer(file, { insertText }) {

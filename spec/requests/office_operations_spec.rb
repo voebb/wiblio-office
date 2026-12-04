@@ -156,6 +156,43 @@ RSpec.describe "Office document operations" do
     expect(response.parsed_body["error_code"]).to eq("operation_conflict")
   end
 
+  it "allows a rejected password to be corrected before reserving a file or operation key" do
+    policy_url =
+      "https://cloud.example.com/ocs/v2.php/apps/password_policy/api/v1/validate?format=json"
+    stub_request(:post, policy_url).with(
+      body: { password: "synthetic-rejected", context: "sharing" }.to_json,
+    ).to_return(
+      status: 200,
+      body: office_ocs_envelope(passed: false, reason: "Synthetic upstream detail"),
+    )
+    accepted =
+      stub_request(:post, policy_url).with(
+        body: { password: "synthetic-accepted", context: "sharing" }.to_json,
+      ).to_return(status: 200, body: office_ocs_envelope(passed: true))
+
+    create_document(share_password: "synthetic-rejected")
+
+    expect(response.status).to eq(422)
+    expect(response.parsed_body).to include("error_code" => "share_password_rejected")
+    expect(response.body).not_to include("Synthetic upstream detail")
+    expect(DiscourseNextcloudOffice::Operation.exists?(user: user, operation_key: "op-1")).to eq(
+      false,
+    )
+    expect(@office_files).to be_empty
+    expect(@office_shares).to be_empty
+
+    create_document(share_password: "synthetic-accepted")
+    expect(response.status).to eq(200)
+    original = response.parsed_body
+    expect(original).to include("has_password" => true, "operation_key" => "op-1")
+
+    create_document(share_password: "synthetic-accepted")
+    expect(response.parsed_body).to eq(original)
+    expect(accepted).to have_been_requested.once
+    expect(@office_files.size).to eq(1)
+    expect(@office_share_id).to eq(1)
+  end
+
   it "keeps normalized name collisions distinct and replays the same normalized request" do
     create_document(file_name: "Projekt\n\nPlan.docx", operation_key: "name-first")
     expect(response.status).to eq(200)

@@ -13,15 +13,18 @@ module ::DiscourseNextcloudOffice
 
     def self.claim!(user:, payload:, fingerprint:, target_path:)
       operation = find_by(user_id: user.id, operation_key: payload.operation_key)
-      operation ||=
-        create_or_find_by!(user_id: user.id, operation_key: payload.operation_key) do |record|
-          record.assign_attributes(
-            fingerprint: fingerprint,
-            target_path: target_path,
-            file_name: payload.file_name,
-            file_type: payload.file_type,
-          )
-        end
+      if operation.nil?
+        yield if block_given?
+        operation =
+          create_or_find_by!(user_id: user.id, operation_key: payload.operation_key) do |record|
+            record.assign_attributes(
+              fingerprint: fingerprint,
+              target_path: target_path,
+              file_name: payload.file_name,
+              file_type: payload.file_type,
+            )
+          end
+      end
       unless ActiveSupport::SecurityUtils.secure_compare(operation.fingerprint, fingerprint)
         raise RequestError.new(:operation_conflict, status: :conflict)
       end

@@ -7,6 +7,17 @@ stehen im [Betriebsrunbook](operations.md).
 
 ## Referenzen
 
+Passwortprüfung am 2026-12-04: Die
+[Password-Policy-API](https://github.com/nextcloud/password_policy/blob/master/openapi.json)
+und der installierte Controller aus `nextcloud:35.0.2-apache` bestätigen
+`POST /ocs/v2.php/apps/password_policy/api/v1/validate` mit `context: sharing`.
+Nur eine bestätigte Ablehnung (`passed: false` in einer erfolgreichen
+OCS-Antwort) stoppt den neuen Vorgang vor der Dateierstellung. Die
+[Freigabe-API](https://github.com/nextcloud/server/blob/v35.0.2/apps/files_sharing/lib/Controller/ShareAPIController.php)
+prüft das Passwort beim Anlegen der Freigabe weiterhin. FormKits
+Feldbeschreibung ist im Ziel-Core `05445c3bf999c5502ccbe1e13539a15e88d9c9a9`
+und im lokalen Prüf-Core `e562694f3bb` verfügbar.
+
 Skill-Einbindung 2026-11-16: sechs offizielle
 [Discourse-Skills](https://github.com/discourse/discourse/tree/97a293bfc64a3f82f2a907aeb2b74abc0063c22d/.skills)
 am Commit `97a293bfc64a3f82f2a907aeb2b74abc0063c22d` vollständig mit neun

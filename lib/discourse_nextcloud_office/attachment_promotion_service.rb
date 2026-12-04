@@ -115,7 +115,7 @@ module ::DiscourseNextcloudOffice
         return if matches
       end
 
-      raise RequestError.new(:promotion_conflict, status: :conflict)
+      raise RequestError.new(:share_password_conflict, status: :conflict)
     end
 
     def legacy_share_password_matches?(promotion, result, user, payload)

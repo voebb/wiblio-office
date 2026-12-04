@@ -166,6 +166,7 @@ export default class NextcloudOfficeDestination extends Component {
                 />
               </form.Field>
               <form.Field
+                @description={{i18n "nextcloud_office.password_hint"}}
                 @format="full"
                 @name="share_password"
                 @title={{i18n "nextcloud_office.password"}}

@@ -13,6 +13,8 @@ const CLIENT_ERROR_CODES = [
   "unsupported_file_type",
   "invalid_file_name",
   "invalid_share_password",
+  "share_password_conflict",
+  "share_password_rejected",
   "not_configured",
   "cloud_action_not_allowed",
   "reference_changed",
@@ -24,6 +26,10 @@ const CLIENT_ERROR_CODES = [
   "collaboration_conflict",
   "restore_failed",
 ];
+
+export function officeErrorCode(error) {
+  return error?.jqXHR?.responseJSON?.error_code;
+}
 
 export function officeErrorMessage(
   error,

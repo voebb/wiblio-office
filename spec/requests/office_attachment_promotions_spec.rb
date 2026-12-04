@@ -325,7 +325,7 @@ RSpec.describe "Office attachment promotions" do
     promote(post, upload, selector, share_password: "synthetic-password")
 
     expect(response.status).to eq(409)
-    expect(response.parsed_body).to include("error_code" => "promotion_conflict")
+    expect(response.parsed_body).to include("error_code" => "share_password_conflict")
     expect(response.parsed_body).not_to have_key("url")
     expect(post.reload.raw).to eq(original_raw)
     expect(promotion.reload.state).to eq("remote_verified")

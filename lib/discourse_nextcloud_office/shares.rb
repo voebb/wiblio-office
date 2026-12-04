@@ -6,12 +6,36 @@ require "uri"
 module ::DiscourseNextcloudOffice
   class Shares
     ENDPOINT = "/ocs/v2.php/apps/files_sharing/api/v1/shares"
+    PASSWORD_POLICY_ENDPOINT = "/ocs/v2.php/apps/password_policy/api/v1/validate"
     HEADERS = { "OCS-APIRequest" => "true", "Accept" => "application/json" }.freeze
 
     def initialize(configuration, client: NextcloudClient.from_configuration(configuration))
       @client = client
       @owner = configuration.username
       @origin = URI(configuration.base_url)
+    end
+
+    def check_password_policy!(password)
+      return if password.blank?
+
+      response =
+        @client.post(
+          PASSWORD_POLICY_ENDPOINT,
+          query: {
+            format: "json",
+          },
+          body: JSON.generate(password: password, context: "sharing"),
+          headers: HEADERS.merge("Content-Type" => "application/json"),
+        )
+      return unless response.success?
+
+      data = parse_response(response)
+      if data.is_a?(Hash) && data["passed"] == false
+        raise RequestError.new(:share_password_rejected, status: 422)
+      end
+    rescue NextcloudError
+      # This app is optional. Share creation still enforces Nextcloud's policy.
+      nil
     end
 
     def create!(path, password: nil)

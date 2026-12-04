@@ -17,6 +17,7 @@ module ::DiscourseNextcloudOffice
       digest = Digest::SHA256.file(source.path).hexdigest
       fingerprint = Operation.fingerprint(payload, digest: digest, target: target)
       lock = "office-operation:#{user.id}:#{Digest::SHA256.hexdigest(payload.operation_key)}"
+      password = payload.share_password if payload.respond_to?(:share_password)
 
       Timeout.timeout(MAX_SECONDS) do
         DistributedMutex.synchronize(lock, validity: MAX_SECONDS + 10) do
@@ -26,7 +27,7 @@ module ::DiscourseNextcloudOffice
               payload: payload,
               fingerprint: fingerprint,
               target_path: @webdav.allocate_path(payload.file_name),
-            )
+            ) { @shares.check_password_policy!(password) }
           if operation.state == "completed"
             verify_content!(operation, digest) if verify_content
             return operation.result
@@ -38,7 +39,6 @@ module ::DiscourseNextcloudOffice
           recover_file!(operation, digest) if operation.state == "unknown"
           create_file!(operation, source) if operation.state == "pending"
           verify_content!(operation, digest) if verify_content
-          password = payload.respond_to?(:share_password) ? payload.share_password : nil
           share = @shares.find(operation.target_path, password_required: password.present?)
           share ||= @shares.create!(operation.target_path, password: password)
           operation.complete!(share)

@@ -8,6 +8,7 @@ import {
   composerTarget,
   sameComposerTarget,
 } from "../lib/office-composer-target.js";
+import { officeErrorCode } from "../lib/office-errors.js";
 import OfficeUploadReference from "../lib/office-upload-reference.js";
 
 const FORMATS = new Set(["docx", "xlsx", "pptx", "odt", "ods", "odp"]);
@@ -203,17 +204,24 @@ export default class OfficeUploadChoices extends Service {
     }
     entry.fileName = data.file_name;
     entry.state = "pending";
-    const result = await this.nextcloudOffice.transferUpload(
-      entry.reference.upload.id,
-      data,
-      entry.operationKey,
-      this.siteSettings.nextcloud_office_category_moderators_only
-        ? entry.target
-        : null
-    );
-    entry.result = result;
-    entry.state = "ready";
-    return result;
+    try {
+      const result = await this.nextcloudOffice.transferUpload(
+        entry.reference.upload.id,
+        data,
+        entry.operationKey,
+        this.siteSettings.nextcloud_office_category_moderators_only
+          ? entry.target
+          : null
+      );
+      entry.result = result;
+      entry.state = "ready";
+      return result;
+    } catch (error) {
+      if (officeErrorCode(error) === "share_password_rejected") {
+        entry.state = "kept";
+      }
+      throw error;
+    }
   }
 
   async #apply(entry, result) {

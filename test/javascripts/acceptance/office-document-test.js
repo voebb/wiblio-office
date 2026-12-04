@@ -8,6 +8,7 @@ import {
 } from "@ember/test-helpers";
 import { test } from "qunit";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
+import { i18n } from "discourse-i18n";
 import OfficeDocument from "discourse/plugins/discourse-nextcloud-office/discourse/components/modal/nextcloud-office-document";
 
 acceptance("Nextcloud Office | Document dialog", function (needs) {
@@ -16,6 +17,7 @@ acceptance("Nextcloud Office | Document dialog", function (needs) {
 
   let calls;
   let fail;
+  let rejectPassword;
   let switchDraft;
   let inserted;
   let composer;
@@ -36,6 +38,7 @@ acceptance("Nextcloud Office | Document dialog", function (needs) {
   needs.hooks.beforeEach(() => {
     calls = 0;
     fail = false;
+    rejectPassword = false;
     switchDraft = false;
     inserted = [];
     requests = [];
@@ -49,6 +52,9 @@ acceptance("Nextcloud Office | Document dialog", function (needs) {
       requests.push(new URLSearchParams(request.requestBody));
       if (fail) {
         return helper.response(502, { error_code: "operation_unknown" });
+      }
+      if (rejectPassword) {
+        return helper.response(422, { error_code: "share_password_rejected" });
       }
       if (switchDraft) {
         composer.model = { draftKey: "another-draft" };
@@ -207,6 +213,40 @@ acceptance("Nextcloud Office | Document dialog", function (needs) {
       requests[1].get("operation_key")
     );
     assert.strictEqual(inserted.length, 1);
+  });
+
+  test("shows the password guidance and accepts a correction after a policy rejection", async function (assert) {
+    const dialog = ".nextcloud-office-document";
+    const passwordInput = `${dialog} input[name="share_password"]`;
+    rejectPassword = true;
+    await openDialog(this);
+    assert
+      .dom(dialog)
+      .includesText(
+        i18n("nextcloud_office.password_hint"),
+        "shows the password guidance before submission"
+      );
+
+    await fillIn(passwordInput, "synthetic-rejected");
+    await click(`${dialog} button[type="submit"]`);
+    assert
+      .dom(`${dialog} [role="alert"]`)
+      .hasText(
+        i18n("nextcloud_office.errors.share_password_rejected"),
+        "explains that Nextcloud rejected the password"
+      );
+    assert.deepEqual(inserted, [], "leaves the composer untouched");
+
+    rejectPassword = false;
+    await fillIn(passwordInput, "synthetic-accepted");
+    await click(`${dialog} button[type="submit"]`);
+    assert.strictEqual(calls, 2, "allows another attempt in the same dialog");
+    assert.strictEqual(
+      requests[1].get("operation_key"),
+      requests[0].get("operation_key"),
+      "continues with the same key"
+    );
+    assert.strictEqual(inserted.length, 1, "inserts the protected link once");
   });
 
   test("rejects whitespace and invisible-only names before any mutation", async function (assert) {

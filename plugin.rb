@@ -72,9 +72,10 @@ after_initialize do
     authorized = topic_view&.preloaded_post_data(DiscourseNextcloudOffice::PLUGIN_NAME)&.dig(:authorized)
     next false unless authorized ? authorized.include?(object.id) : DiscourseNextcloudOffice::AttachmentPromotionService.authorizes?(user, object)
 
-    DiscourseNextcloudOffice::OfficeUrl.extract(
+    DiscourseNextcloudOffice::OfficeUrl.linked?(
       object.raw.to_s,
+      cooked: object.cooked,
       base_url: SiteSetting.nextcloud_office_base_url,
-    ).any?
+    )
   end
 end

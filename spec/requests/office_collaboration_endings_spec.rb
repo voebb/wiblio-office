@@ -62,6 +62,19 @@ RSpec.describe DiscourseNextcloudOffice::OperationsController do
       expect(response.parsed_body["collaborations"].pluck("url")).to eq([share_url])
       expect(WebMock).not_to have_requested(:any, %r{\A#{Regexp.escape(origin)}})
     end
+
+    it "omits Nextcloud URLs that appear only in Markdown code" do
+      sign_in(author)
+      raw = "Example `#{share_url}`.\n\n```text\n#{share_url}\n```"
+      example = Fabricate(:post, topic: topic, user: author, raw: raw)
+
+      get "/posts/#{example.id}.json"
+      expect(response.parsed_body["nextcloud_office_collaboration_active"]).to eq(false)
+
+      get "/nextcloud-office/posts/#{example.id}/office-collaborations.json"
+      expect(response.status).to eq(200)
+      expect(response.parsed_body["collaborations"]).to eq([])
+    end
   end
 
   describe "#create_collaboration_ending" do
@@ -136,6 +149,49 @@ RSpec.describe DiscourseNextcloudOffice::OperationsController do
       expect(redirect).to have_been_requested.once
       expect(download).to have_been_requested.once
       expect(WebMock).not_to have_requested(:delete, %r{\A#{Regexp.escape(origin)}})
+    end
+
+    it "replaces the clickable URL and preserves the same URL in a code block and adjoining punctuation" do
+      code = "```text\n#{share_url}\n```"
+      raw = "#{code}\n\nSee #{share_url}. Keep this sentence."
+      article = Fabricate(:post, topic: topic, user: author, raw: raw)
+      stub_request(:get, download_url).to_return(download_response)
+
+      get "/nextcloud-office/posts/#{article.id}/office-collaborations.json"
+      expect(response.parsed_body["collaborations"].pluck("url")).to eq([share_url])
+
+      submit(article)
+
+      expect(response.status).to eq(200)
+      upload = Upload.find(response.parsed_body.fetch("upload_id"))
+      expect(article.reload.raw).to eq("#{code}\n\nSee #{upload.to_markdown}. Keep this sentence.")
+      expect(Nokogiri::HTML5.fragment(article.cooked).at_css("a.attachment")&.text).to eq(
+        upload.original_filename,
+      )
+    end
+
+    it "replaces an inline Markdown link including its angle-bracketed destination" do
+      raw = "See [Plan](<#{share_url}>), then continue."
+      article = Fabricate(:post, topic: topic, user: author, raw: raw)
+      stub_request(:get, download_url).to_return(download_response)
+
+      submit(article)
+
+      expect(response.status).to eq(200)
+      upload = Upload.find(response.parsed_body.fetch("upload_id"))
+      expect(article.reload.raw).to eq("See #{upload.to_markdown}, then continue.")
+    end
+
+    it "rejects an import from a code example without fetching the file" do
+      raw = "```text\n#{share_url}\n```"
+      example = Fabricate(:post, topic: topic, user: author, raw: raw)
+
+      submit(example)
+
+      expect(response.status).to eq(404)
+      expect(response.parsed_body["error_code"]).to eq("collaboration_not_available")
+      expect(example.reload.raw).to eq(raw)
+      expect(WebMock).not_to have_requested(:any, %r{\A#{Regexp.escape(origin)}})
     end
 
     it "follows Nextcloud's 303 download redirect to the public DAV path" do

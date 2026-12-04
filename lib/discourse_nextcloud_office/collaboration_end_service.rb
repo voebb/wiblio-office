@@ -113,18 +113,8 @@ module ::DiscourseNextcloudOffice
 
     def revise_post!(post, entry, upload, row, user)
       raw = post.raw.to_s
-      start = entry[:offset]
-      finish = start + entry[:url].length
-      if raw[finish] == ")" && raw[0...start].end_with?("](")
-        bracket = raw.rindex("[", start)
-        if bracket && raw[bracket...start].match?(/\A!?\[[^\]\n]*\]\(\z/)
-          start = bracket
-          finish += 1
-        end
-      end
-      before = raw[0...start].sub(/\n+\z/, "")
-      after = raw[finish..].to_s.sub(/\A\n+/, "")
-      new_raw = "#{before}\n\n#{upload.to_markdown}\n\n#{after}"
+      new_raw = raw.dup
+      new_raw[entry[:start]...entry[:finish]] = upload.to_markdown
 
       Post.transaction do
         revised =

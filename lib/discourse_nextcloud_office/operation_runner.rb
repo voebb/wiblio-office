@@ -18,6 +18,7 @@ module ::DiscourseNextcloudOffice
       fingerprint = Operation.fingerprint(payload, digest: digest, target: target)
       lock = "office-operation:#{user.id}:#{Digest::SHA256.hexdigest(payload.operation_key)}"
       password = payload.share_password if payload.respond_to?(:share_password)
+      operation = nil
 
       Timeout.timeout(MAX_SECONDS) do
         DistributedMutex.synchronize(lock, validity: MAX_SECONDS + 10) do
@@ -45,11 +46,23 @@ module ::DiscourseNextcloudOffice
         end
       end
     rescue Timeout::Error
-      raise RequestError.new(:operation_unknown, status: :gateway_timeout), cause: nil
+      raise RequestError.new(
+              :operation_unknown,
+              status: :gateway_timeout,
+              diagnostic_code: :operation_timeout,
+              operation_id: operation&.id,
+            ),
+            cause: nil
     rescue NextcloudError => error
       code = error.error_code == "file_conflict" ? :operation_conflict : :operation_unknown
       status = code == :operation_conflict ? :conflict : :bad_gateway
-      raise RequestError.new(code, status: status), cause: nil
+      raise RequestError.new(
+              code,
+              status: status,
+              diagnostic_code: error.error_code,
+              operation_id: operation&.id,
+            ),
+            cause: nil
     end
 
     private

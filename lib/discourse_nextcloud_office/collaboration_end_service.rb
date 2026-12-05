@@ -37,12 +37,12 @@ module ::DiscourseNextcloudOffice
         end
       end
     rescue Timeout::Error
-      raise RequestError.new(:operation_unknown, status: :gateway_timeout), cause: nil
+      raise RequestError.new(:operation_unknown, status: :gateway_timeout, diagnostic_code: :operation_timeout), cause: nil
     rescue NextcloudError => error
       if error.error_code == "share_download_unavailable"
         raise RequestError.new(:share_download_unavailable, status: :unprocessable_entity), cause: nil
       end
-      raise RequestError.new(:operation_unknown, status: :bad_gateway), cause: nil
+      raise RequestError.new(:operation_unknown, status: :bad_gateway, diagnostic_code: error.error_code), cause: nil
     end
 
     private

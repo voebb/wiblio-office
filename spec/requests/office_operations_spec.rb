@@ -309,14 +309,28 @@ RSpec.describe "Office document operations" do
   end
 
   it "keeps malformed share responses unresolved without publishing or deleting" do
+    share_password = "synthetic-password"
+    invalid_url = "https://cloud.example.com/s/SyntheticPrivateLink"
     stub_request(:post, %r{/ocs/v2.php/apps/files_sharing/api/v1/shares}).to_return(
       status: 200,
-      body: office_ocs_envelope({ "url" => "https://attacker.example/" }),
+      body: office_ocs_envelope({ "url" => invalid_url }),
     )
-    create_document
+    logger = track_log_messages { create_document(share_password:) }
     expect(response.status).to eq(502)
-    expect(response.body).not_to include("attacker.example")
-    expect(DiscourseNextcloudOffice::Operation.last.state).to eq("file_created")
+    expect(response.body).not_to include(invalid_url, "invalid_share_response", "operation_id")
+    operation = DiscourseNextcloudOffice::Operation.last
+    expect(operation.state).to eq("file_created")
+    correlation_id = response.parsed_body.fetch("correlation_id")
+    warnings = logger.warnings.grep(/\[Nextcloud Office\]/)
+    expect(warnings).to contain_exactly(
+      a_string_including(
+        "correlation_id=#{correlation_id}",
+        "action=create_document",
+        "diagnostic_code=invalid_share_response",
+        "operation_id=#{operation.id}",
+      ),
+    )
+    expect(warnings.join).not_to include(share_password, invalid_url, operation.target_path)
     expect(@office_files.size).to eq(1)
     expect(a_request(:delete, /.*/)).not_to have_been_made
   end

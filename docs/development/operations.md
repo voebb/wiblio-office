@@ -60,9 +60,13 @@ Für einen durchgängigen Test in beiden Composer-Editoren:
 
 Einen unbestätigten Vorgang mit denselben Eingaben wiederholen. Keine neue
 Operation starten, nur weil die Antwort fehlt. Bei anhaltendem Konflikt
-nutzergebundenen Status, Korrelations-ID und das lokale Vorgangsjournal
-auswerten. Vor manueller Bereinigung eine etwaige Datei und Freigabe in
-Nextcloud mit dem eindeutig zugeordneten Vorgang abgleichen. Antworten und
+nutzergebundenen Status und die Office-Korrelations-ID auswerten. Bei
+Transportfehlern und Zeitüberschreitungen im Serverlog nach der ID im Eintrag
+`[Nextcloud Office]` suchen. Der Eintrag nennt die Aktion und einen
+internen Fehlercode. Bei Upload- und Erstellungsfehlern kann der Eintrag auch
+die numerische ID des Vorgangs im lokalen Journal enthalten. Vor manueller
+Bereinigung eine etwaige Datei und Freigabe in Nextcloud mit dem eindeutig
+zugeordneten Vorgang abgleichen. Antworten und
 Diagnoseberichte dürfen keine App-Passwörter, Share-Passwörter oder
 Zugriffslinks enthalten.
 

@@ -67,6 +67,14 @@ module ::DiscourseNextcloudOffice
     end
 
     def render_office_error_response(error)
+      if error.diagnostic_code
+        message =
+          "[Nextcloud Office] correlation_id=#{office_correlation_id} action=#{action_name} " \
+            "error_code=#{error.error_code} diagnostic_code=#{error.diagnostic_code}"
+        message += " operation_id=#{error.operation_id}" if error.operation_id
+        Rails.logger.warn(message)
+      end
+
       render_office_error(
         error_code: error.error_code,
         status: error.status,

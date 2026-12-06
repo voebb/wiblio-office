@@ -10,6 +10,7 @@ import {
   composerTarget,
   sameComposerTarget,
 } from "../../lib/office-composer-target.js";
+import { officeDraftReference } from "../../lib/office-draft-reference.js";
 import { officeErrorMessage } from "../../lib/office-errors.js";
 import { officeFileStem } from "../../lib/office-file-name.js";
 import { standaloneOfficeUrl } from "../../lib/office-markdown.js";
@@ -61,7 +62,10 @@ export default class NextcloudOfficeDocument extends Component {
     if (this.saving || this.result) {
       return;
     }
-    if (this.args.model.target && !this.#matchesOrigin()) {
+    if (
+      (this.args.model.privateDraft || this.args.model.target) &&
+      !this.#matchesOrigin()
+    ) {
       this.error = i18n("nextcloud_office.errors.reference_changed");
       return;
     }
@@ -73,15 +77,22 @@ export default class NextcloudOfficeDocument extends Component {
     this.saving = true;
     this.error = null;
     try {
-      const result = await this.nextcloudOffice.createDocument(
-        {
-          ...data,
-          file_name: `${stem}${this.extension}`,
-          file_type: this.args.model.fileType,
-        },
-        this.#operationKey,
-        this.args.model.target
-      );
+      const document = {
+        ...data,
+        file_name: `${stem}${this.extension}`,
+        file_type: this.args.model.fileType,
+      };
+      const result = this.args.model.privateDraft
+        ? await this.nextcloudOffice.prepareDraft(
+            document,
+            this.#operationKey,
+            this.#origin
+          )
+        : await this.nextcloudOffice.createDocument(
+            document,
+            this.#operationKey,
+            this.args.model.target
+          );
       if (this.isDestroying) {
         return;
       }
@@ -89,7 +100,9 @@ export default class NextcloudOfficeDocument extends Component {
       if (this.#matchesOrigin()) {
         this.appEvents.trigger(
           "composer:insert-text",
-          standaloneOfficeUrl(result)
+          this.args.model.privateDraft
+            ? officeDraftReference(result)
+            : standaloneOfficeUrl(result)
         );
         this.args.closeModal();
       }
@@ -122,17 +135,29 @@ export default class NextcloudOfficeDocument extends Component {
       @title={{this.title}}
     >
       <:body>
-        <p class="nextcloud-office-document__notice">{{i18n
-            "nextcloud_office.public_link"
-          }}</p>
+        <p class="nextcloud-office-document__notice">
+          {{#if @model.privateDraft}}
+            {{i18n "nextcloud_office.draft.prepare_notice"}}
+          {{else}}
+            {{i18n "nextcloud_office.public_link"}}
+          {{/if}}
+        </p>
         {{#if @model.operationKey}}
           <p>{{i18n "nextcloud_office.resume"}}</p>
         {{/if}}
         {{#if this.result}}
-          <p>{{i18n "nextcloud_office.ready"}}</p>
-          <a href={{this.result.url}} rel="noopener noreferrer" target="_blank">
-            {{this.result.file_name}}
-          </a>
+          {{#if this.result.url}}
+            <p>{{i18n "nextcloud_office.ready"}}</p>
+            <a
+              href={{this.result.url}}
+              rel="noopener noreferrer"
+              target="_blank"
+            >
+              {{this.result.file_name}}
+            </a>
+          {{else}}
+            <p role="status">{{i18n "nextcloud_office.draft.prepared"}}</p>
+          {{/if}}
         {{else}}
           {{#if this.error}}
             <p class="alert alert-error" role="alert">{{this.error}}</p>

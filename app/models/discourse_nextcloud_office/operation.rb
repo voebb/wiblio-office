@@ -3,7 +3,7 @@
 module ::DiscourseNextcloudOffice
   class Operation < ActiveRecord::Base
     self.table_name = "nextcloud_office_operations"
-    STATES = %w[pending file_created completed failed unknown].freeze
+    STATES = %w[pending file_created completed failed unknown publishing discarding discarded].freeze
 
     belongs_to :user
     validates :state, inclusion: { in: STATES }
@@ -11,7 +11,7 @@ module ::DiscourseNextcloudOffice
     validates :fingerprint, format: { with: /\A[0-9a-f]{64}\z/ }
     validates :file_name, :file_type, :target_path, presence: true
 
-    def self.claim!(user:, payload:, fingerprint:, target_path:)
+    def self.claim!(user:, payload:, fingerprint:, target_path:, draft_context: nil)
       operation = find_by(user_id: user.id, operation_key: payload.operation_key)
       if operation.nil?
         yield if block_given?
@@ -22,6 +22,7 @@ module ::DiscourseNextcloudOffice
               target_path: target_path,
               file_name: payload.file_name,
               file_type: payload.file_type,
+              draft_context: draft_context,
             )
           end
       end
@@ -79,7 +80,7 @@ module ::DiscourseNextcloudOffice
 
     def self.purge_completed!
       ids =
-        where(state: "completed")
+        where(state: "completed", draft_context: nil)
           .where("completed_at < ?", 7.days.ago)
           .order(:id)
           .limit(500)

@@ -21,6 +21,17 @@ de:
       onebox:
         source: ""
         claim: ""
+      draft:
+        prepare_notice: "Die Datei bleibt zunächst privat. Unter „Office-Entwürfe verwalten“ kannst du sie vor der Freigabe löschen."
+        prepared: "Die private Datei ist vorbereitet. Du kannst sie im ursprünglichen Entwurf verwalten."
+        manage: "Office-Entwürfe verwalten"
+        none: "In diesem Entwurf gibt es keine privaten Office-Dateien."
+        select: "Office-Entwurf"
+        release: "Vor dem Posten freigeben"
+        release_notice: "Nach der Freigabe kannst du die Datei in Nextcloud öffnen. Sie bleibt dann auch beim Verwerfen des Forumsentwurfs in Nextcloud."
+        discard: "Privaten Office-Entwurf löschen"
+        discard_confirm: "Die private Nextcloud-Datei %{name} löschen?"
+        publish_failed: "Der Office-Entwurf konnte nicht freigegeben werden. Prüfe die Datei vor dem Posten unter „Office-Entwürfe verwalten“."
       destination:
         title: "Speicherort für die Office-Datei wählen"
         storage: "Speicherziel"
@@ -60,6 +71,8 @@ de:
         retry: "Der Import konnte nicht bestätigt werden. Wiederhole denselben Import, um das Ergebnis zu prüfen."
         retry_button: "Import wiederholen"
       errors:
+        draft_password_required: "Dieser Office-Entwurf braucht sein Freigabepasswort. Gib es vor dem Posten unter „Office-Entwürfe verwalten“ ein."
+        draft_storage_unavailable: "Der private Speicher für Office-Entwürfe konnte nicht geprüft werden. Wende dich an die Administration."
         cloud_action_not_allowed: "Für dieses Ziel ist keine Office-Cloud-Aktion erlaubt. Prüfe, ob das Thema veröffentlicht ist und du die nötigen Kategorie- und Beitragsrechte hast."
         collaboration_not_available: "Dieser Nextcloud-Link kann nicht übernommen werden."
         share_download_unavailable: "Der Link konnte nicht öffentlich heruntergeladen werden. Prüfe, ob ein Passwort erforderlich oder der Download deaktiviert ist."

@@ -22,6 +22,12 @@ end
 require_relative "lib/discourse_nextcloud_office/engine"
 
 after_initialize do
+  on(:validate_post) do |post|
+    if DiscourseNextcloudOffice::DraftLifecycle::MARKER.match?(post.raw.to_s)
+      post.errors.add(:base, I18n.t("nextcloud_office.errors.unpublished_draft"))
+    end
+  end
+
   add_to_serializer(:site, :nextcloud_office_origin) do
     DiscourseNextcloudOffice::Configuration.current.base_url
   end

@@ -6,12 +6,16 @@ de:
     nextcloud_office_username: "Nextcloud-Servicekonto, mit dem das Plugin Dateien und Shares anlegt."
     nextcloud_office_app_password: "App-Passwort des Nextcloud-Servicekontos. Wird nur serverseitig gespeichert und genutzt; eine Rotation macht den alten Wert sofort ungültig."
     nextcloud_office_folder: "Zielordner für erzeugte Dokumente, relativ zu den Dateien des Servicekontos (zum Beispiel: Community/Discourse)."
+    nextcloud_office_private_draft_folder: "Optionaler Ordner auf der obersten Ebene für private Office-Entwürfe. Verwende einen eigenen Ordner in einem exklusiven Dienstkonto des Plugins ohne Freigaben oder Synchronisierungs-Clients."
     nextcloud_office_max_file_size_mb: "Größte Office-Datei, die das Plugin in Megabyte annimmt. Das wirksame Limit überschreitet nie die maximale Anhangsgröße der Instanz."
   nextcloud_office:
     promotion:
       restore_edit_reason: "Office-Anhang aus Nextcloud zurückgeholt"
       edit_reason: "Office-Anhang nach Nextcloud überführt"
     errors:
+      draft_password_required: "Für diesen Office-Entwurf ist das Freigabepasswort erforderlich."
+      draft_storage_unavailable: "Der private Speicher für Office-Entwürfe konnte nicht geprüft werden."
+      unpublished_draft: "Gib den privaten Office-Entwurf frei oder entferne seinen Verweis vor dem Posten."
       category_group_moderation_required: "Aktiviere zuerst die Kategorie-Gruppenmoderation in Discourse."
       cloud_action_not_allowed: "Für dieses Ziel ist keine Office-Cloud-Aktion erlaubt. Sie ist in veröffentlichten Themen für globale Admins und zuständige Kategorie-Moderatoren mit den nötigen Beitragsrechten verfügbar."
       not_logged_in: "Zum Erstellen oder Abfragen von Office-Dokumenten ist eine Anmeldung nötig."

@@ -3,6 +3,9 @@
 DiscourseNextcloudOffice::Engine.routes.draw do
   scope defaults: { format: :json } do
     post "documents" => "operations#create_document"
+    post "draft-documents" => "operations#prepare_draft"
+    post "draft-documents/publish" => "operations#publish_draft"
+    post "draft-documents/discard" => "operations#discard_draft"
     post "transfers" => "operations#create_transfer"
     post "upload-transfers" => "operations#create_upload_transfer"
     get "composer-access" => "operations#composer_access"

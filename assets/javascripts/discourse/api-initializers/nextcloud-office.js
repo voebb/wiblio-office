@@ -1,6 +1,7 @@
 import { apiInitializer } from "discourse/lib/api";
 import { i18n } from "discourse-i18n";
 import OfficeDocument from "discourse/plugins/discourse-nextcloud-office/discourse/components/modal/nextcloud-office-document";
+import OfficeDrafts from "../components/modal/nextcloud-office-drafts.gjs";
 import OfficeLastResult from "../components/modal/nextcloud-office-last-result.gjs";
 import PostMenuOfficeEnd from "../components/post-menu-office-end.gjs";
 import PostMenuOfficePromotion from "../components/post-menu-office-promotion.gjs";
@@ -8,7 +9,13 @@ import {
   composerTarget,
   sameComposerTarget,
 } from "../lib/office-composer-target.js";
+import {
+  officeDrafts,
+  replaceOfficeDraft,
+} from "../lib/office-draft-reference.js";
+import { officeErrorMessage } from "../lib/office-errors.js";
 import { suggestedFileName } from "../lib/office-file-name.js";
+import { standaloneOfficeUrl } from "../lib/office-markdown.js";
 import OfficeUploadObserver from "../lib/office-upload-observer.js";
 
 const CREATE_TYPES = ["docx", "xlsx", "pptx"];
@@ -19,6 +26,7 @@ export default apiInitializer((api) => {
     return;
   }
   const modal = api.container.lookup("service:modal");
+  const dialog = api.container.lookup("service:dialog");
   const composer = api.container.lookup("service:composer");
   const office = api.container.lookup("service:nextcloud-office");
   const choices = api.container.lookup("service:office-upload-choices");
@@ -45,6 +53,9 @@ export default apiInitializer((api) => {
         modal.show(OfficeDocument, {
           model: {
             fileType,
+            privateDraft: Boolean(
+              settings.nextcloud_office_private_draft_folder
+            ),
             fileName:
               pending?.fileName ||
               suggestedFileName(
@@ -58,6 +69,48 @@ export default apiInitializer((api) => {
           },
         });
       },
+    });
+  }
+
+  api.addComposerToolbarPopupMenuOption({
+    name: "nextcloud-office-drafts",
+    icon: "file",
+    label: "nextcloud_office.draft.manage",
+    condition: () =>
+      Boolean(settings.nextcloud_office_private_draft_folder) &&
+      office.canUseComposer(composer.model),
+    action: () => {
+      const composerModel = composer.model;
+      const drafts = officeDrafts(composerModel?.reply);
+      if (!drafts.length) {
+        dialog.alert(i18n("nextcloud_office.draft.none"));
+        return;
+      }
+      modal.show(OfficeDrafts, {
+        model: { composerModel, draftKey: composerModel.draftKey, drafts },
+      });
+    },
+  });
+
+  if (settings.nextcloud_office_private_draft_folder) {
+    api.composerBeforeSave(function () {
+      return Promise.resolve(this._super(...arguments)).then(async () => {
+        const draftKey = this.draftKey;
+        for (const draft of officeDrafts(this.reply)) {
+          try {
+            const result = await office.publishDraft(draft, this);
+            if (composer.model !== this || this.draftKey !== draftKey) {
+              throw new Error("office_draft_changed");
+            }
+            replaceOfficeDraft(this, draft, standaloneOfficeUrl(result));
+          } catch (error) {
+            dialog.alert(
+              officeErrorMessage(error, "nextcloud_office.draft.publish_failed")
+            );
+            return Promise.reject();
+          }
+        }
+      });
     });
   }
 

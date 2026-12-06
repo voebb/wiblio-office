@@ -17,6 +17,8 @@ const CLIENT_ERROR_CODES = [
   "share_password_rejected",
   "not_configured",
   "cloud_action_not_allowed",
+  "draft_password_required",
+  "draft_storage_unavailable",
   "reference_changed",
   "post_changed",
   "promotion_conflict",

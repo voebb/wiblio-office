@@ -34,6 +34,32 @@ vollständigen Klickstrecken und Einstellungen.
    `nextcloud_office_category_moderators_only` einschalten. Das ändert keine
    bestehenden Shares. In einem neuen Thema bleibt der normale Upload erhalten.
 
+### Privaten Ordner für Office-Entwürfe einrichten
+
+Für den privaten Vorlagenablauf einen eigenen Ordner auf der obersten
+Ebene des Dienstkontos anlegen und seinen Namen in
+`nextcloud_office_private_draft_folder` konfigurieren. Der Ordner muss
+außerhalb des normalen Office-Zielordners liegen und ein Dienstkonto
+verwenden, das ausschließlich das Plugin nutzt. Es darf keine Freigabe
+des Ordners, keinen geerbten Zugriff, kein externes Laufwerk und keine
+weiteren Schreibzugänge wie Sync-Clients geben. Die OCS-Prüfung vor dem
+Löschen ersetzt diese betriebliche Isolation nicht. Ohne privaten Ordner
+gilt der bisherige Vorlagenablauf mit unmittelbarer Freigabe.
+
+Zur Abnahme in beiden Editoren eine Vorlage vorbereiten und unter
+**Office-Entwürfe verwalten** das Löschen bestätigen. Prüfen, dass nur
+diese Datei verschwindet. Speichern und Schließen darf die Datei nicht
+löschen. Eine separat vorab freigegebene Vorlage muss auch nach dem
+Verwerfen des Forumsentwurfs über ihre Freigabe erreichbar bleiben.
+
+Ab Beginn einer Freigabe bleibt die Datei in Nextcloud. Das gilt auch
+nach einer unklaren Antwort oder fehlgeschlagener Veröffentlichung.
+Bei unbestätigtem Upload weiterhin den Vorgang und das konfigurierte
+Ziel prüfen. Ein kurzzeitig fehlender Pfad kann bei einem verspäteten
+Upload kein Abschlussnachweis sein. Aufbewahrte Zustände abgeschlossener
+privater Vorgänge verhindern eine spätere Wiedererstellung mit
+demselben Vorgangsschlüssel.
+
 ## Abnahme auf einer Testinstanz
 
 Nur synthetische Dateien und dedizierte Testkonten verwenden. Die

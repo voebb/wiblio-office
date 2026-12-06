@@ -18,6 +18,7 @@ export default class NextcloudOffice extends Service {
   @tracked pendingOperation = null;
 
   #accessRequest;
+  #draftPasswords = new Map();
   #uploadKeys = new Map();
   @tracked _composerAccess = null;
 
@@ -101,6 +102,43 @@ export default class NextcloudOffice extends Service {
     }
   }
 
+  async prepareDraft(data, operationKey, model) {
+    const { share_password: password, ...document } = data;
+    const result = await ajax("/nextcloud-office/draft-documents", {
+      type: "POST",
+      data: {
+        ...document,
+        ...this.#draftParams(operationKey, model),
+        protected_share: password ? "true" : "false",
+      },
+    });
+    if (password) {
+      this.#draftPasswords.set(operationKey, password);
+    }
+    return result;
+  }
+
+  async publishDraft(draft, model, password) {
+    const result = await ajax("/nextcloud-office/draft-documents/publish", {
+      type: "POST",
+      data: {
+        ...this.#draftParams(draft.key, model),
+        share_password: password || this.#draftPasswords.get(draft.key),
+      },
+    });
+    this.#draftPasswords.delete(draft.key);
+    this.#accept(result);
+    return result;
+  }
+
+  async discardDraft(draft, model) {
+    await ajax("/nextcloud-office/draft-documents/discard", {
+      type: "POST",
+      data: this.#draftParams(draft.key, model),
+    });
+    this.#draftPasswords.delete(draft.key);
+  }
+
   async transfer(file, { insertText }) {
     const fileType = file.name.split(".").pop()?.toLowerCase();
     const uploadId = `${file.name}:${file.size}:${file.lastModified}`;
@@ -144,6 +182,15 @@ export default class NextcloudOffice extends Service {
     if (this.#uploadKeys.size > 32) {
       this.#uploadKeys.delete(this.#uploadKeys.keys().next().value);
     }
+  }
+
+  #draftParams(operationKey, model) {
+    return {
+      ...(this.siteSettings.nextcloud_office_category_moderators_only &&
+        composerTarget(model)),
+      operation_key: operationKey,
+      draft_key: model.draftKey,
+    };
   }
 
   #accept(result) {

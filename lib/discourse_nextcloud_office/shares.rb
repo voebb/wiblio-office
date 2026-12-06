@@ -54,6 +54,15 @@ module ::DiscourseNextcloudOffice
       validate_share!(data, path: path, password_required: password.present?)
     end
 
+    def unshared?(path)
+      response = @client.get(
+        ENDPOINT,
+        query: { format: "json", path: path, reshares: "true", subfiles: "false" },
+        headers: HEADERS,
+      )
+      parse_response(response) == []
+    end
+
     # Used by recovery before any repeated share creation, never auto-deletes.
     def find(path, password_required:)      response =
         @client.get(

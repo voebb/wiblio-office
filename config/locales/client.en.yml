@@ -17,6 +17,17 @@ en:
       last_result_empty: "No Office result is available in this session yet."
       upload_failed: "The Office file could not be transferred. Check the connection to Nextcloud and try again."
       resume: "Resuming an unconfirmed operation. Enter the same password again if one was used."
+      draft:
+        prepare_notice: "This creates a private Office draft. Use Manage Office drafts to delete it before you share it."
+        prepared: "The private file was prepared. You can manage it from its original draft."
+        manage: "Manage Office drafts"
+        none: "There are no private Office documents in this draft."
+        select: "Office draft"
+        release: "Share before posting"
+        release_notice: "Sharing lets you open the file in Nextcloud before posting. The file stays in Nextcloud if you later discard the forum draft."
+        discard: "Delete private Office draft"
+        discard_confirm: "Delete the private Nextcloud file %{name}?"
+        publish_failed: "The Office draft could not be shared. Use Manage Office drafts to check the file before posting."
       # Empty by default: the card keeps the texts Nextcloud provides.
       onebox:
         source: ""
@@ -60,6 +71,8 @@ en:
         retry: "The import could not be confirmed. Retry the same import to check the result."
         retry_button: "Retry import"
       errors:
+        draft_password_required: "This Office draft requires its share password. Open Manage Office drafts and enter the password before posting."
+        draft_storage_unavailable: "Private Office draft storage could not be verified. Contact an administrator."
         cloud_action_not_allowed: "Office cloud actions are unavailable for this target. Check that the topic is published and that you have the necessary category and posting permissions."
         collaboration_not_available: "This Nextcloud link is not available for import."
         share_download_unavailable: "This link could not be downloaded publicly. Check whether it requires a password or disallows downloads."

@@ -6,12 +6,16 @@ en:
     nextcloud_office_username: "Nextcloud service account used by the plugin to create files and shares."
     nextcloud_office_app_password: "App password of the Nextcloud service account. Only stored and used on the server; rotating it invalidates the old value immediately."
     nextcloud_office_folder: "Target folder for created documents, relative to the service account's files (for example: Community/Discourse)."
+    nextcloud_office_private_draft_folder: "Optional top-level folder for private Office drafts. Use a folder dedicated to this plugin in an exclusive service account. It must not be shared or synced with other clients."
     nextcloud_office_max_file_size_mb: "Largest Office file the plugin accepts in megabytes. The effective limit never exceeds the site's maximum attachment size."
   nextcloud_office:
     promotion:
       restore_edit_reason: "Office attachment returned from Nextcloud"
       edit_reason: "Office attachment moved to Nextcloud"
     errors:
+      draft_password_required: "The Office draft requires its share password."
+      draft_storage_unavailable: "The private Office draft storage could not be verified."
+      unpublished_draft: "Share the private Office draft or remove its reference before posting."
       category_group_moderation_required: "Enable category group moderation in Discourse first."
       cloud_action_not_allowed: "Office cloud actions are unavailable for this target. They require a published topic and a global admin or category moderator with the necessary posting permissions."
       not_logged_in: "You need to sign in to create or check office documents."

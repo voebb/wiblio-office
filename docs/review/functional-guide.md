@@ -69,6 +69,21 @@ pending name and operation for that retry, but you must re-enter the password.
 If the operation finishes after you switch drafts, it does not insert the URL
 in the other draft; the result remains accessible through **Open last Office document**.
 
+### Private Office drafts
+
+If the forum has enabled private draft storage, **Create document**
+instead inserts a private reference. Posting turns that reference into
+a Nextcloud share. To open it in Collabora before posting, select
+**Manage Office drafts** from the Composer toolbar, choose the document
+and select **Share before posting**. If the draft requires a share
+password, you may need to enter it again after reopening the draft.
+
+To delete a private document, open **Manage Office drafts**, select the
+document and confirm **Delete private Office draft** before discarding
+the forum draft. Saving or closing the Composer keeps the file. Once
+sharing has started, the file stays in Nextcloud even if the forum draft
+is discarded or posting fails.
+
 ## 3. Upload an existing Office file in the Composer
 
 1. Drag the file into the Composer or select it with the normal upload

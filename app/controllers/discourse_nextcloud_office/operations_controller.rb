@@ -7,6 +7,9 @@ module ::DiscourseNextcloudOffice
     wrap_parameters false
     MUTATING_ACTIONS = %i[
       create_document
+      prepare_draft
+      publish_draft
+      discard_draft
       create_transfer
       create_upload_transfer
       create_attachment_promotion
@@ -22,19 +25,40 @@ module ::DiscourseNextcloudOffice
     def create_document
       target = authorize_composer_target!
       payload = DocumentPayload.new(composer_payload_params).validate!
+      with_template(payload) do |source|
+        render json:
+                 OperationRunner.new(configuration).run(
+                   user: current_user,
+                   payload: payload,
+                   source: source,
+                   target: target,
+                 )
+      end
+    end
+
+    def prepare_draft
+      draft = draft_lifecycle
+      payload = DocumentPayload.new(composer_payload_params.except(:draft_key, :protected_share)).validate!
+      raise RequestError.new(:invalid_parameters, status: :bad_request) if payload.share_password
+      with_template(payload) { |source| render json: draft.prepare(payload, source) }
+    end
+
+    def publish_draft
+      render json: draft_lifecycle.publish
+    end
+
+    def discard_draft
+      render json: draft_lifecycle.discard
+    end
+
+    private def with_template(payload)
       template = File.expand_path("../../../templates/template.#{payload.file_type}", __dir__)
       File.open(template, "rb") do |source|
         if source.size > Limits.max_file_bytes
           raise RequestError.new(:file_too_large, status: :payload_too_large)
         end
         PackageValidator.validate!(source, format: payload.file_type)
-        render json:
-                 OperationRunner.new(configuration).run(
-                   user: current_user,
-                    payload: payload,
-                    source: source,
-                    target: target,
-                 )
+        yield source
       end
     end
 
@@ -132,6 +156,12 @@ module ::DiscourseNextcloudOffice
     end
 
     private
+
+    def draft_lifecycle
+      target = authorize_composer_target!
+      payload = DraftPayload.new(composer_payload_params).validate!
+      DraftLifecycle.new(configuration, user: current_user, payload: payload, target: target)
+    end
 
     def post_operation_key(action, post)
       return {} unless SiteSetting.nextcloud_office_category_moderators_only

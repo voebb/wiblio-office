@@ -55,6 +55,13 @@ module ::DiscourseNextcloudOffice
       @client.checksum(remote_path(path), max_bytes: Limits.max_file_bytes)
     end
 
+    def delete_private_draft!(path, etag:)
+      response = @client.delete(remote_path(path), headers: { "If-Match" => etag })
+      if ![204, 404].include?(response.status)
+        raise NextcloudError.new(:draft_deletion_unconfirmed)
+      end
+    end
+
     private
 
     def remote_path(path)

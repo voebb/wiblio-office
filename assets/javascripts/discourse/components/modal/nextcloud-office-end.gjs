@@ -15,6 +15,7 @@ export default class NextcloudOfficeEnd extends Component {
   @tracked error = null;
   @tracked saving = false;
   @tracked result = null;
+  @tracked retrying = false;
   @tracked needsRefresh = false;
 
   formData = {
@@ -23,6 +24,7 @@ export default class NextcloudOfficeEnd extends Component {
 
   #operationKey =
     this.args.model.inventory.operation_key || crypto.randomUUID();
+  #submittedDigest;
 
   get collaborations() {
     return this.args.model.inventory.collaborations;
@@ -32,13 +34,18 @@ export default class NextcloudOfficeEnd extends Component {
     return this.saving || this.needsRefresh;
   }
 
+  get cannotChangeSelection() {
+    return this.cannotSubmit || this.retrying;
+  }
+
   @action
   async submit(data) {
     if (this.cannotSubmit || this.result) {
       return;
     }
+    const urlDigest = this.retrying ? this.#submittedDigest : data.url_digest;
     const collaboration = this.collaborations.find(
-      (candidate) => candidate.url_digest === data.url_digest
+      (candidate) => candidate.url_digest === urlDigest
     );
     if (!collaboration) {
       this.error = i18n("nextcloud_office.end.select_required");
@@ -46,9 +53,10 @@ export default class NextcloudOfficeEnd extends Component {
     }
     this.error = null;
     this.saving = true;
+    this.#submittedDigest = collaboration.url_digest;
     try {
       const result = await endCollaboration(this.args.model.post.id, {
-        url_digest: collaboration.url_digest,
+        url_digest: this.#submittedDigest,
         expected_version: this.args.model.inventory.post_version,
         expected_raw_digest: this.args.model.inventory.raw_digest,
         operation_key: this.#operationKey,
@@ -62,10 +70,12 @@ export default class NextcloudOfficeEnd extends Component {
     } catch (error) {
       if (!this.isDestroying) {
         const code = error?.jqXHR?.responseJSON?.error_code;
-        if (
-          !error?.jqXHR?.status ||
-          ["operation_unknown", "post_changed"].includes(code)
-        ) {
+        const status = error?.jqXHR?.status;
+        this.retrying =
+          !status || code === "operation_unknown" || (status >= 500 && !code);
+        if (this.retrying) {
+          this.error = i18n("nextcloud_office.end.retry");
+        } else if (code === "post_changed") {
           this.needsRefresh = true;
           this.error = i18n("nextcloud_office.end.refresh");
           await this.#refreshPost();
@@ -114,7 +124,7 @@ export default class NextcloudOfficeEnd extends Component {
               @validation="required"
               as |field|
             >
-              <field.Control disabled={{this.saving}} as |group|>
+              <field.Control disabled={{this.cannotChangeSelection}} as |group|>
                 {{#each this.collaborations as |collaboration|}}
                   <group.Radio @value={{collaboration.url_digest}} as |radio|>
                     <radio.Title>{{collaboration.url}}</radio.Title>
@@ -126,7 +136,11 @@ export default class NextcloudOfficeEnd extends Component {
               <form.Submit
                 @disabled={{this.cannotSubmit}}
                 @isLoading={{this.saving}}
-                @label="nextcloud_office.end.confirm"
+                @label={{if
+                  this.retrying
+                  "nextcloud_office.end.retry_button"
+                  "nextcloud_office.end.confirm"
+                }}
               />
               <DButton @action={{@closeModal}} @label="cancel" />
             </form.Actions>

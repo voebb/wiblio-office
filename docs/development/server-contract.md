@@ -361,8 +361,14 @@ Nach begrenztem Download, Dateinamens-, Format- und Paketprüfung wird der
 Upload erzeugt und die Referenz mit `expected_raw` ersetzt. Bei einer
 konkurrierenden Änderung bleibt der Beitrag unverändert; ein erneut
 autorisierter Versuch kann den bereits öffentlich geladenen Upload
-wiederverwenden. Das bestehende Feld `state: "ended"` signalisiert nur den
-abgeschlossenen Import. **Nextcloud-Datei und Freigaben werden nicht geändert.**
+wiederverwenden. Fehlt die Erfolgsantwort, kann derselbe berechtigte Nutzer
+dieselbe Anfrage im Dialog wiederholen. Solange der Beitrag auf dem Stand des
+abgeschlossenen Imports ist, liefert der Server dasselbe Ergebnis
+(`state: "ended"`) ohne weiteren Download, Upload oder Beitragsrevision.
+Bei einer späteren Beitragsänderung oder abweichenden Wiederholung mit
+veraltetem Beitragsstand gilt weiterhin `post_changed` (409). Für bereits vor
+dem Fix abgeschlossene Importe fehlen die Daten für eine Bestätigung per
+Wiederholung. **Nextcloud-Datei und Freigaben werden nicht geändert.**
 
 ## Optionale Kategorie-Beschränkung
 

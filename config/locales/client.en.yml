@@ -57,6 +57,8 @@ en:
         select_required: "Select a Nextcloud link."
         failed: "The import could not be confirmed. Check the post before trying again."
         refresh: "Check the refreshed post before trying again."
+        retry: "The import could not be confirmed. Retry the same import to check the result."
+        retry_button: "Retry import"
       errors:
         cloud_action_not_allowed: "Office cloud actions are unavailable for this target. Check that the topic is published and that you have the necessary category and posting permissions."
         collaboration_not_available: "This Nextcloud link is not available for import."

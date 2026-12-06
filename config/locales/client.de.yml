@@ -57,6 +57,8 @@ de:
         select_required: "Bitte einen Nextcloud-Link auswählen."
         failed: "Die Übernahme konnte nicht bestätigt werden. Prüfe den Beitrag vor einem neuen Versuch."
         refresh: "Prüfe den neu geladenen Beitrag vor einem neuen Versuch."
+        retry: "Der Import konnte nicht bestätigt werden. Wiederhole denselben Import, um das Ergebnis zu prüfen."
+        retry_button: "Import wiederholen"
       errors:
         cloud_action_not_allowed: "Für dieses Ziel ist keine Office-Cloud-Aktion erlaubt. Prüfe, ob das Thema veröffentlicht ist und du die nötigen Kategorie- und Beitragsrechte hast."
         collaboration_not_available: "Dieser Nextcloud-Link kann nicht übernommen werden."

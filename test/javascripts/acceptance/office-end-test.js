@@ -42,7 +42,9 @@ acceptance("Nextcloud Office | Import attachment", function (needs) {
       (request) => {
         bodies.push(new URLSearchParams(request.requestBody));
         if (failCode) {
-          return helper.response(409, { error_code: failCode });
+          return helper.response(failCode === "operation_unknown" ? 502 : 409, {
+            error_code: failCode,
+          });
         }
         return helper.response({
           success: true,
@@ -92,6 +94,33 @@ acceptance("Nextcloud Office | Import attachment", function (needs) {
     await click(".nextcloud-office-end .modal-close");
     assert.strictEqual(bodies.length, 0);
     assert.dom(".nextcloud-office-end").doesNotExist();
+  });
+
+  test("retries the same import when the outcome is unknown", async function (assert) {
+    failCode = "operation_unknown";
+    await openDialog(this);
+    await click(`.nextcloud-office-end input[value="${second}"]`);
+    const submit = '.nextcloud-office-end button[type="submit"]';
+    await click(submit);
+
+    assert.dom(submit).hasText("Retry import", "the dialog offers a retry");
+    assert
+      .dom(".nextcloud-office-end .form-kit__control-radio-group")
+      .isDisabled("the selection is locked to the original request");
+    failCode = null;
+    await click(submit);
+
+    assert.deepEqual(
+      [...bodies[1]],
+      [...bodies[0]],
+      "the retry sends the identical request payload"
+    );
+    assert
+      .dom(".nextcloud-office-end [role='status']")
+      .includesText(
+        "The attachment was saved",
+        "the dialog confirms the import"
+      );
   });
 
   test("explains why a protected share cannot be imported", async function (assert) {

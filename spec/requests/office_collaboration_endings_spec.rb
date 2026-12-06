@@ -308,17 +308,51 @@ RSpec.describe DiscourseNextcloudOffice::OperationsController do
       expect(download).to have_been_requested.once
     end
 
-    it "does not import again when a response is lost" do
+    it "confirms the same import after a lost response without importing again" do
       download = stub_request(:get, download_url).to_return(download_response)
-      submitted = { expected_version: article.version, expected_raw_digest: Digest::SHA256.hexdigest(article.raw) }
-      submit(article, submitted)
+      submitted = {
+        expected_version: article.version,
+        expected_raw_digest: Digest::SHA256.hexdigest(article.raw),
+      }
+      revisions = PostRevision.where(post_id: article.id)
+
+      expect { submit(article, submitted) }.to change(Upload, :count).by(1).and change(
+              revisions,
+              :count,
+            ).by(1)
       expect(response.status).to eq(200)
+      result = response.parsed_body
       revision = article.reload.version
 
-      expect { submit(article, submitted) }.not_to change(Upload, :count)
+      expect { submit(article, submitted) }.not_to change { [Upload.count, revisions.count] }
 
-      expect(response.status).to eq(409)
+      expect(response.status).to eq(200)
+      expect(response.parsed_body).to eq(result)
       expect(article.reload.version).to eq(revision)
+      expect(download).to have_been_requested.once
+    end
+
+    it "rejects a different request for a completed import and a retry after the post changes" do
+      download = stub_request(:get, download_url).to_return(download_response)
+      submitted = {
+        expected_version: article.version,
+        expected_raw_digest: Digest::SHA256.hexdigest(article.raw),
+      }
+      submit(article, submitted)
+      expect(response.status).to eq(200)
+
+      submit(article, submitted.merge(operation_key: "different-import"))
+      expect(response.status).to eq(409)
+      expect(response.parsed_body["error_code"]).to eq("post_changed")
+
+      article.reload
+      new_raw = "#{article.raw}\n\nLater edit."
+      PostRevisor.new(article).revise!(author, { raw: new_raw })
+
+      submit(article, submitted)
+      expect(response.status).to eq(409)
+      expect(response.parsed_body["error_code"]).to eq("post_changed")
+      expect(article.reload.raw).to eq(new_raw)
       expect(download).to have_been_requested.once
     end
   end

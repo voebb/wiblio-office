@@ -19,9 +19,22 @@ module ::DiscourseNextcloudOffice
     validates :url_digest, uniqueness: { scope: :post_id }
 
     def url
-      self.class.decrypt(encrypted_url)
-    rescue ActiveSupport::MessageEncryptor::InvalidMessage
-      raise RequestError.new(:operation_unavailable, status: :service_unavailable), cause: nil
+      data = decrypted_data
+      data.is_a?(Hash) ? data.fetch("url") : data
+    end
+
+    def completion_fingerprint
+      data = decrypted_data
+      data["completion_fingerprint"] if data.is_a?(Hash)
+    end
+
+    def complete!(fingerprint)
+      update!(
+        encrypted_url: self.class.encrypt({ url: url, completion_fingerprint: fingerprint }),
+        state: "ended",
+        restored_at: Time.current,
+        error_code: nil,
+      )
     end
 
     def self.encrypt(value)
@@ -39,6 +52,14 @@ module ::DiscourseNextcloudOffice
           32,
         )
       ActiveSupport::MessageEncryptor.new(key, cipher: "aes-256-gcm", serializer: JSON)
+    end
+
+    private
+
+    def decrypted_data
+      self.class.decrypt(encrypted_url)
+    rescue ActiveSupport::MessageEncryptor::InvalidMessage
+      raise RequestError.new(:operation_unavailable, status: :service_unavailable), cause: nil
     end
   end
 end

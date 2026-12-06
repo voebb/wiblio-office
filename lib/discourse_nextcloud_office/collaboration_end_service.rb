@@ -24,16 +24,13 @@ module ::DiscourseNextcloudOffice
       PostOperationKey.verify!(payload.operation_key, :restore, user:, post:)
 
       Timeout.timeout(MAX_SECONDS) do
-        DistributedMutex.synchronize("office-restore-post:#{post.id}", validity: MAX_SECONDS + 10) do
+        DistributedMutex.synchronize(
+          "office-restore-post:#{post.id}",
+          validity: MAX_SECONDS + 10,
+        ) do
           post.reload
           authorize!(user.reload, post)
-          verify_post!(post, payload)
-          entry = references(post).find { |reference| reference[:digest] == payload.url_digest }
-          if entry.nil?
-            raise RequestError.new(:collaboration_not_available, status: :not_found)
-          end
-
-          import!(entry, post, user, payload)
+          import_or_replay!(post, user, payload)
         end
       end
     rescue Timeout::Error
@@ -51,11 +48,29 @@ module ::DiscourseNextcloudOffice
       OfficeUrl.extract(post.raw.to_s, base_url: @configuration.base_url)
     end
 
-    def import!(entry, post, user, payload)
-      row =
-        CollaborationRestore.find_or_create_by!(post_id: post.id, url_digest: entry[:digest]) do |record|
-          record.encrypted_url = CollaborationRestore.encrypt(entry[:url])
+    def import_or_replay!(post, user, payload)
+      if !post_matches?(post, payload)
+        row =
+          CollaborationRestore.find_by(
+            post_id: post.id,
+            url_digest: payload.url_digest,
+            state: "ended",
+          )
+        upload = row&.restored_upload
+        if upload && row.completion_fingerprint == completion_fingerprint(post, user, payload)
+          return result(post, row.url, upload)
         end
+        raise RequestError.new(:post_changed, status: :conflict)
+      end
+
+      entry = references(post).find { |reference| reference[:digest] == payload.url_digest }
+      raise RequestError.new(:collaboration_not_available, status: :not_found) if entry.nil?
+
+      row =
+        CollaborationRestore.find_or_create_by!(
+          post_id: post.id,
+          url_digest: entry[:digest],
+        ) { |record| record.encrypted_url = CollaborationRestore.encrypt(entry[:url]) }
 
       # Older rows with a target path used service-account access, not the public share.
       upload = row.restored_upload if row.state == "uploaded" && row.target_path.nil?
@@ -63,13 +78,17 @@ module ::DiscourseNextcloudOffice
 
       post.reload
       authorize!(user.reload, post)
-      verify_post!(post, payload)
-      revise_post!(post, entry, upload, row, user)
+      raise RequestError.new(:post_changed, status: :conflict) unless post_matches?(post, payload)
+      revise_post!(post, entry, upload, row, user, payload)
 
+      result(post, entry[:url], upload)
+    end
+
+    def result(post, url, upload)
       {
         success: true,
-        state: row.state,
-        url: entry[:url],
+        state: "ended",
+        url: url,
         file_name: upload.original_filename,
         upload_id: upload.id,
         post_version: post.version,
@@ -111,7 +130,7 @@ module ::DiscourseNextcloudOffice
       name.sub(UUID_PREFIX, "")
     end
 
-    def revise_post!(post, entry, upload, row, user)
+    def revise_post!(post, entry, upload, row, user, payload)
       raw = post.raw.to_s
       new_raw = raw.dup
       new_raw[entry[:start]...entry[:finish]] = upload.to_markdown
@@ -125,15 +144,26 @@ module ::DiscourseNextcloudOffice
           )
         raise RequestError.new(:post_changed, status: :conflict) unless revised
 
-        row.update!(state: "ended", restored_at: Time.current, error_code: nil)
+        row.complete!(completion_fingerprint(post, user, payload))
       end
     end
 
-    def verify_post!(post, payload)
-      unless post.version == payload.expected_version &&
-               Digest::SHA256.hexdigest(post.raw.to_s) == payload.expected_raw_digest
-        raise RequestError.new(:post_changed, status: :conflict)
-      end
+    def post_matches?(post, payload)
+      post.version == payload.expected_version &&
+        Digest::SHA256.hexdigest(post.raw.to_s) == payload.expected_raw_digest
+    end
+
+    def completion_fingerprint(post, user, payload)
+      Digest::SHA256.hexdigest(
+        [
+          user.id,
+          payload.operation_key,
+          payload.expected_version,
+          payload.expected_raw_digest,
+          post.version,
+          Digest::SHA256.hexdigest(post.raw.to_s),
+        ].join(":"),
+      )
     end
 
     def authorize!(user, post)

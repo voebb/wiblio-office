@@ -62,6 +62,9 @@ demselben Vorgangsschlüssel.
 
 ## Abnahme auf einer Testinstanz
 
+Für eine Wiblio-Office-Instanz gibt es eine
+[optionale Gestaltung der öffentlichen Passwortseite](nextcloud-branding/README.md).
+
 Nur synthetische Dateien und dedizierte Testkonten verwenden. Die
 [Abnahmematrix](acceptance-matrix.md) trennt automatisierte und offene Prüfungen.
 Für einen durchgängigen Test in beiden Composer-Editoren:

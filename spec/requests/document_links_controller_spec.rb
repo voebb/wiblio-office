@@ -1,0 +1,176 @@
+# frozen_string_literal: true
+
+RSpec.describe DiscourseNextcloudOffice::DocumentLinksController do
+  fab!(:user) { Fabricate(:user, trust_level: 1, refresh_auto_groups: true) }
+  fab!(:other_user) { Fabricate(:user, trust_level: 1, refresh_auto_groups: true) }
+  fab!(:category)
+  fab!(:topic) { Fabricate(:topic, category: category, user: user) }
+  fab!(:first_post) { Fabricate(:post, topic: topic, user: user) }
+
+  let(:origin) { "https://cloud.example.com" }
+  let(:share) { "#{origin}/s/example-share" }
+
+  before do
+    enable_current_plugin
+    SiteSetting.nextcloud_office_base_url = origin
+    SiteSetting.nextcloud_office_username = "office-service"
+    SiteSetting.nextcloud_office_app_password = "synthetic-app-password"
+  end
+
+  def linked_post(topic:, user:, raw:)
+    Fabricate(:post, topic: topic, user: user, raw: raw).tap { |post| TopicLink.extract_from(post) }
+  end
+
+  def save_draft(user, key, reply)
+    Draft.set(user, key, 0, { title: "Saved document", reply: reply }.to_json)
+  end
+
+  describe "#mine" do
+    it "requires a session" do
+      get "/nextcloud-office/document-links.json"
+      expect(response.status).to eq(403)
+    end
+
+    it "finds links in the current user's posts and reflects edits" do
+      sign_in(user)
+      own = linked_post(topic: topic, user: user, raw: "[Office document](#{share})")
+      linked_post(topic: topic, user: other_user, raw: "[Same document](#{share})")
+      linked_post(topic: topic, user: user, raw: "Example only: `#{share}`")
+
+      get "/nextcloud-office/document-links.json"
+      expect(response.status).to eq(200)
+      expect(response.parsed_body.fetch("documents").pluck("post_url")).to eq([own.relative_url])
+      expect(response.body).not_to include(share)
+
+      PostRevisor.new(own).revise!(user, { raw: "I removed the Office document." })
+
+      get "/nextcloud-office/document-links.json"
+      expect(response.parsed_body.fetch("documents")).to be_empty
+    end
+
+    it "paginates without repeating entries" do
+      sign_in(user)
+      raw = 26.times.map { |index| "[Document #{index}](#{share}-#{index})" }.join("\n\n")
+      linked_post(topic: topic, user: user, raw: raw)
+
+      get "/nextcloud-office/document-links.json"
+      first_page = response.parsed_body
+
+      get "/nextcloud-office/document-links.json",
+          params: {
+            before: first_page.fetch("next_before"),
+          }
+      next_page = response.parsed_body
+
+      expect(first_page.fetch("documents").size).to eq(25)
+      expect(next_page.fetch("documents").size).to eq(1)
+      expect(next_page.fetch("next_before")).to be_nil
+      expect(
+        (first_page.fetch("documents") + next_page.fetch("documents"))
+          .pluck("reference_id")
+          .uniq
+          .size,
+      ).to eq(26)
+    end
+  end
+
+  describe "#category" do
+    it "returns visible replies in that category and identifies alternate URLs to the same share" do
+      sign_in(user)
+      direct = "#{origin}/index.php/apps/richdocuments/public?shareToken=example-share"
+      reply = linked_post(topic: topic, user: other_user, raw: "[Office document](#{share})")
+      alternate = linked_post(topic: topic, user: user, raw: "[Office document](#{direct})")
+      unlisted = Fabricate(:topic, category: category, visible: false)
+      linked_post(topic: unlisted, user: other_user, raw: "[Unlisted](#{share})")
+      hidden = linked_post(topic: topic, user: other_user, raw: "[Hidden](#{share})")
+      hidden.update!(hidden: true)
+      child = Fabricate(:category, parent_category: category)
+      child_topic = Fabricate(:topic, category: child)
+      linked_post(topic: child_topic, user: other_user, raw: "[Subcategory](#{share})")
+
+      get "/nextcloud-office/categories/#{category.id}/document-links.json"
+
+      expect(response.status).to eq(200)
+      documents = response.parsed_body.fetch("documents")
+      expect(documents.pluck("post_url")).to contain_exactly(
+        reply.relative_url,
+        alternate.relative_url,
+      )
+      expect(documents.pluck("reference_id").uniq.size).to eq(1)
+      expect(response.body).not_to include(share, direct)
+    end
+
+    it "checks current access to a restricted category even if the viewer wrote the post" do
+      group = Fabricate(:group)
+      restricted = Fabricate(:private_category, group: group)
+      restricted_topic = Fabricate(:topic, category: restricted, user: user)
+      entry = linked_post(topic: restricted_topic, user: user, raw: "[Private document](#{share})")
+      group.add(user)
+      sign_in(user)
+
+      get "/nextcloud-office/categories/#{restricted.id}/document-links.json"
+      expect(response.status).to eq(200)
+      expect(response.parsed_body.fetch("documents").pluck("post_id")).to eq([entry.id])
+
+      group.remove(user)
+
+      get "/nextcloud-office/categories/#{restricted.id}/document-links.json"
+      expect(response.status).to eq(404)
+
+      get "/nextcloud-office/document-links.json"
+      expect(response.parsed_body.fetch("documents")).to be_empty
+    end
+  end
+
+  describe "#drafts" do
+    it "omits a saved reply after the author loses access to the topic" do
+      group = Fabricate(:group)
+      restricted = Fabricate(:private_category, group: group)
+      restricted_topic = Fabricate(:topic, category: restricted)
+      draft_key = "topic_#{restricted_topic.id}"
+      group.add(user)
+      sign_in(user)
+      save_draft(user, draft_key, "[Office document](#{share})")
+
+      get "/nextcloud-office/draft-document-links.json"
+      expect(response.parsed_body.fetch("drafts").pluck("draft_key")).to eq([draft_key])
+
+      group.remove(user)
+
+      get "/nextcloud-office/draft-document-links.json"
+      expect(response.parsed_body.fetch("drafts")).to be_empty
+    end
+
+    it "finds an own saved link and an own private document without exposing either link" do
+      sign_in(user)
+      marker = "/nextcloud-office/draft-ref/own-private-document"
+      DiscourseNextcloudOffice::Operation.create!(
+        user: user,
+        operation_key: "own-private-document",
+        state: "file_created",
+        fingerprint: "a" * 64,
+        target_path: "/PrivateDrafts/plan.docx",
+        file_name: "plan.docx",
+        file_type: "docx",
+        draft_context: {
+          draft_key: "new_topic_2",
+          origin: origin,
+        },
+      )
+      save_draft(user, "new_topic", "[Office link](#{share})")
+      save_draft(user, "new_topic_2", "[Office document](#{marker})")
+      save_draft(user, "new_topic_3", "[Wrong draft binding](#{marker})")
+      save_draft(user, "new_topic_4", "In code only: `#{share}`")
+      save_draft(other_user, "new_topic", "[Someone else's document](#{share})")
+
+      get "/nextcloud-office/draft-document-links.json"
+
+      expect(response.status).to eq(200)
+      expect(response.parsed_body.fetch("drafts").pluck("draft_key")).to contain_exactly(
+        "new_topic",
+        "new_topic_2",
+      )
+      expect(response.body).not_to include(share, marker, "PrivateDrafts")
+    end
+  end
+end

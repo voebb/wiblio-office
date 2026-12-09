@@ -1,0 +1,111 @@
+# frozen_string_literal: true
+
+module ::DiscourseNextcloudOffice
+  class DocumentLinks
+    PAGE_SIZE = 25
+    PRIVATE_REFERENCE = %r{\A/nextcloud-office/draft-ref/([a-zA-Z0-9_-]{1,128})\z}
+
+    def initialize(base_url:, guardian:)
+      @base_url = base_url
+      @host = URI.parse(base_url).host
+      @guardian = guardian
+    end
+
+    def published(before:, author: nil, category: nil)
+      topics = Topic.listable_topics.visible.secured(@guardian).where.missing(:shared_draft)
+      topics = topics.where(category_id: category.id) if category
+
+      posts =
+        Post.where(topic_id: topics.select(:id), post_type: Post.types[:regular], hidden: false)
+      posts = posts.where(user_id: author.id) if author
+
+      links =
+        TopicLink.where(post_id: posts.select(:id), quote: false, reflection: false).where(
+          "LOWER(domain) = ?",
+          @host,
+        )
+      links = links.where("topic_links.id < ?", before) if before
+      candidates =
+        links.order(id: :desc).limit(PAGE_SIZE + 1).includes(post: { topic: :category }).to_a
+      results = candidates.first(PAGE_SIZE)
+
+      {
+        documents: results.filter_map { |link| published_reference(link) },
+        next_before: candidates.length > PAGE_SIZE ? results.last.id : nil,
+      }
+    end
+
+    def drafts(offset:)
+      candidates = Draft.stream(user: @guardian.user, offset: offset, limit: PAGE_SIZE + 1).to_a
+
+      {
+        drafts: candidates.first(PAGE_SIZE).filter_map { |draft| draft_reference(draft) },
+        next_offset: candidates.length > PAGE_SIZE ? offset + PAGE_SIZE : nil,
+      }
+    end
+
+    private
+
+    def published_reference(link)
+      token = OfficeUrl.token_for(link.url, base_url: @base_url)
+      post = link.post
+      return unless token && post && @guardian.can_see?(post)
+
+      {
+        reference_id: OfficeUrl.digest([@base_url, token].join("/")),
+        post_id: post.id,
+        post_url: post.relative_url,
+        topic_title: post.topic.title,
+        category_id: post.topic.category_id,
+      }
+    end
+
+    def draft_reference(draft)
+      return if draft.draft_key.start_with?(Draft::NEW_PRIVATE_MESSAGE)
+
+      data = draft.parsed_data
+      reply = data["reply"]
+      return unless reply.is_a?(String)
+      if OfficeUrl.candidates(reply, @base_url).empty? && !DraftLifecycle::MARKER.match?(reply)
+        return
+      end
+
+      topic = draft.topic || draft.post&.topic
+      return if draft.topic_id && !topic
+      return if topic && (topic.private_message? || !@guardian.can_see?(topic))
+      return if draft.post_id.present? && !@guardian.can_see?(draft.post)
+
+      links = PrettyText.extract_links(PrettyText.markdown(reply)).reject(&:is_quote).map(&:url)
+      return unless office_link?(links) || private_office_draft?(draft, links)
+
+      {
+        draft_key: draft.draft_key,
+        title: data["title"].presence || topic&.title,
+        updated_at: draft.updated_at,
+      }
+    end
+
+    def office_link?(links)
+      links.any? { |url| OfficeUrl.token_for(url, base_url: @base_url) }
+    end
+
+    def private_office_draft?(draft, links)
+      keys =
+        links.filter_map do |url|
+          path = url.delete_prefix(Discourse.base_url).delete_prefix(Discourse.base_path)
+          PRIVATE_REFERENCE.match(path)&.[](1)
+        end
+      return false if keys.empty?
+
+      Operation
+        .where(
+          user_id: draft.user_id,
+          operation_key: keys,
+          state: %w[file_created publishing completed],
+        )
+        .where("draft_context ->> 'draft_key' = ?", draft.draft_key)
+        .where("draft_context ->> 'origin' = ?", @base_url)
+        .exists?
+    end
+  end
+end

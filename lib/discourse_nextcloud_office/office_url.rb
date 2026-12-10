@@ -77,9 +77,10 @@ module ::DiscourseNextcloudOffice
       { start: start, finish: finish, labeled: false }
     end
 
-    def rendered_links(cooked)
+    def rendered_links(cooked, exclude_quotes: false)
       document = Nokogiri::HTML5.fragment(cooked.to_s)
       document.css("pre, code").remove
+      document.css("aside.quote, .elided").remove if exclude_quotes
       document
         .css("a[href], aside.onebox[data-onebox-src]")
         .group_by { |link| link["href"] || link["data-onebox-src"] }

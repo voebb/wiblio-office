@@ -39,13 +39,42 @@ RSpec.describe DiscourseNextcloudOffice::DocumentLinksController do
 
       get "/nextcloud-office/document-links.json"
       expect(response.status).to eq(200)
-      expect(response.parsed_body.fetch("documents").pluck("post_url")).to eq([own.relative_url])
+      expect(response.parsed_body.fetch("documents")).to contain_exactly(
+        a_hash_including("post_url" => own.relative_url, "link_label" => "Office document"),
+      )
       expect(response.body).not_to include(share)
 
       PostRevisor.new(own).revise!(user, { raw: "I removed the Office document." })
 
       get "/nextcloud-office/document-links.json"
       expect(response.parsed_body.fetch("documents")).to be_empty
+    end
+
+    it "includes a onebox and omits the same link when its only occurrence is inside a quote" do
+      sign_in(user)
+      onebox = <<~HTML
+        <aside class="onebox" data-onebox-src="#{share}">
+          <a href="#{share}">Remote onebox title</a>
+        </aside>
+      HTML
+      own = Fabricate(:post, topic: topic, user: user, raw: share, cooked: onebox)
+      quoted =
+        Fabricate(
+          :post,
+          topic: topic,
+          user: user,
+          raw: "I quoted a shared document.",
+          cooked: "<aside class='quote'>#{onebox}</aside>",
+        )
+      TopicLink.extract_from(own)
+      TopicLink.extract_from(quoted)
+
+      get "/nextcloud-office/document-links.json"
+
+      expect(response.status).to eq(200)
+      expect(response.parsed_body.fetch("documents")).to contain_exactly(
+        a_hash_including("post_id" => own.id, "link_label" => nil),
+      )
     end
 
     it "paginates without repeating entries" do
@@ -100,6 +129,21 @@ RSpec.describe DiscourseNextcloudOffice::DocumentLinksController do
       expect(response.body).not_to include(share, direct)
     end
 
+    it "follows a topic that moves to a different category" do
+      sign_in(user)
+      entry = linked_post(topic: topic, user: other_user, raw: "[Office document](#{share})")
+      destination = Fabricate(:category)
+      topic.update!(category: destination)
+
+      get "/nextcloud-office/categories/#{category.id}/document-links.json"
+      expect(response.parsed_body.fetch("documents")).to be_empty
+
+      get "/nextcloud-office/categories/#{destination.id}/document-links.json"
+      expect(response.parsed_body.fetch("documents")).to contain_exactly(
+        a_hash_including("post_url" => entry.relative_url, "category_id" => destination.id),
+      )
+    end
+
     it "checks current access to a restricted category even if the viewer wrote the post" do
       group = Fabricate(:group)
       restricted = Fabricate(:private_category, group: group)
@@ -123,6 +167,19 @@ RSpec.describe DiscourseNextcloudOffice::DocumentLinksController do
   end
 
   describe "#drafts" do
+    it "offers a next page when the first page contains no Office drafts" do
+      sign_in(user)
+      save_draft(user, "new_topic", "[Office document](#{share})")
+      25.times { |index| save_draft(user, "new_topic_#{index}", "Text without an Office link.") }
+
+      get "/nextcloud-office/draft-document-links.json"
+      expect(response.parsed_body).to eq("drafts" => [], "next_offset" => 25)
+
+      get "/nextcloud-office/draft-document-links.json", params: { offset: 25 }
+      expect(response.parsed_body.fetch("drafts").pluck("draft_key")).to eq(["new_topic"])
+      expect(response.parsed_body.fetch("next_offset")).to be_nil
+    end
+
     it "omits a saved reply after the author loses access to the topic" do
       group = Fabricate(:group)
       restricted = Fabricate(:private_category, group: group)

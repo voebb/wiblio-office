@@ -13,6 +13,16 @@ Discourse-Beitrag zurückgeben.
   Nextcloud enthält und die Person die betreffende Kategorie abfragt
 - **THEN** enthält die Antwort die Fundstelle mit dem Link zur Antwort
 
+#### Scenario: Die sichtbare Fundstelle hat einen eigenen Linktext
+
+- **WHEN** der Beitrag die Freigabe mit einem eigenen Linktext anzeigt
+- **THEN** enthält die Antwort den Linktext als optionale Bezeichnung
+
+#### Scenario: Nur Zitat oder veralteter Index enthält den Link
+
+- **WHEN** der Link im gerenderten Beitrag fehlt oder nur in einem Zitat steht
+- **THEN** erscheint der Beitrag für diese Freigabe nicht in den Listen
+
 #### Scenario: Ein Link liegt außerhalb der aktuellen Sichtbarkeit
 
 - **WHEN** ein Beitrag oder seine Kategorie nicht gelesen werden darf oder

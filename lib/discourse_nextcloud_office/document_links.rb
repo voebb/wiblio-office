@@ -28,9 +28,10 @@ module ::DiscourseNextcloudOffice
       candidates =
         links.order(id: :desc).limit(PAGE_SIZE + 1).includes(post: { topic: :category }).to_a
       results = candidates.first(PAGE_SIZE)
+      rendered_by_post = {}
 
       {
-        documents: results.filter_map { |link| published_reference(link) },
+        documents: results.filter_map { |link| published_reference(link, rendered_by_post) },
         next_before: candidates.length > PAGE_SIZE ? results.last.id : nil,
       }
     end
@@ -46,10 +47,15 @@ module ::DiscourseNextcloudOffice
 
     private
 
-    def published_reference(link)
+    def published_reference(link, rendered_by_post)
       token = OfficeUrl.token_for(link.url, base_url: @base_url)
       post = link.post
       return unless token && post && @guardian.can_see?(post)
+
+      rendered =
+        rendered_by_post[post.id] ||= OfficeUrl.rendered_links(post.cooked, exclude_quotes: true)
+      matching_links = rendered[link.url]
+      return if matching_links.blank?
 
       {
         reference_id: OfficeUrl.digest([@base_url, token].join("/")),
@@ -57,7 +63,18 @@ module ::DiscourseNextcloudOffice
         post_url: post.relative_url,
         topic_title: post.topic.title,
         category_id: post.topic.category_id,
+        link_label: link_label(matching_links),
       }
+    end
+
+    def link_label(links)
+      links.each do |link|
+        next unless link.name == "a" && link.ancestors("aside.onebox").empty?
+
+        label = link.text.squish
+        return label if label.present? && !label.match?(%r{https?://}i)
+      end
+      nil
     end
 
     def draft_reference(draft)
@@ -75,7 +92,7 @@ module ::DiscourseNextcloudOffice
       return if topic && (topic.private_message? || !@guardian.can_see?(topic))
       return if draft.post_id.present? && !@guardian.can_see?(draft.post)
 
-      links = PrettyText.extract_links(PrettyText.markdown(reply)).reject(&:is_quote).map(&:url)
+      links = OfficeUrl.rendered_links(PrettyText.markdown(reply), exclude_quotes: true).keys
       return unless office_link?(links) || private_office_draft?(draft, links)
 
       {

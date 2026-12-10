@@ -25,8 +25,10 @@ Core `e562694f3bb`: `TopicLink.extract_from`, `Draft.stream`,
   Beiträge in genau dieser Kategorie. Beide liefern `documents` und
   `next_before`, wenn weitere Linkkandidaten folgen. Gleichwertige Share-URLs
   liefern denselben `reference_id`, damit die Ansicht Fundstellen gruppieren
-  kann. Außer dem Herkunftsbeitrag und seiner Kategorie liefert die Abfrage
-  keine Nextcloud-URL.
+  kann. Der aktuelle gerenderte Beitrag bestätigt die Fundstelle und liefert
+  `link_label`, wenn ein eigener sichtbarer Linktext vorliegt. Bei nackten
+  URLs oder Oneboxes bleibt `link_label` leer und der Beitragstitel steht
+  als Rückfall bereit. Die Abfrage liefert keine Nextcloud-URL.
 - `GET /nextcloud-office/draft-document-links.json` liest die eigenen
   gespeicherten Entwürfe mit `Draft.stream`. Die Antwort liefert `drafts`
   und `next_offset`. Jede Seite prüft eine begrenzte Menge Kandidaten. Eine
@@ -41,5 +43,6 @@ Core `e562694f3bb`: `TopicLink.extract_from`, `Draft.stream`,
 
 - Eine gültig geformte Freigabe auf dem konfigurierten Host belegt weder
   den Dateityp noch die aktuelle Erreichbarkeit in Nextcloud.
-- Ein entfernter Beitragslink fällt aus dem Verzeichnis, sobald Core den
-  Linkindex aktualisiert. Einen Verlauf früherer Freigaben bildet dies nicht ab.
+- Ein entfernter Beitragslink fällt aus dem Verzeichnis, auch wenn der
+  Linkindex noch einen Eintrag enthält. Einen Verlauf früherer Freigaben
+  bildet dies nicht ab.

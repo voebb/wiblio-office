@@ -2,6 +2,17 @@ en:
   js:
     nextcloud_office:
       title: "Create an Office document"
+      category_documents:
+        title: "Documents in this category"
+        name: "Name"
+        author: "Shared by"
+        created: "Created"
+        activity: "Forum activity"
+        reply: "%{topic} · #%{number}"
+        empty: "No Office documents have been shared in this category yet."
+        failed: "The documents could not be loaded."
+        retry: "Try again"
+        more: "Load more"
       default_name: "Document"
       docx: "Create a Word document"
       xlsx: "Create an Excel spreadsheet"

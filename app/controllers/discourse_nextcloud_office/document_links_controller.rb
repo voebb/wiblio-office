@@ -9,10 +9,16 @@ module ::DiscourseNextcloudOffice
     end
 
     def category
-      category = Category.find_by(id: params[:category_id])
-      raise Discourse::NotFound unless guardian.can_see?(category)
+      render json:
+               document_links.published(before: page_position(:before), category: visible_category)
+    end
 
-      render json: document_links.published(before: page_position(:before), category: category)
+    def category_documents
+      render json:
+               document_links.category_documents(
+                 category: visible_category,
+                 before: page_position(:before),
+               )
     end
 
     def drafts
@@ -20,6 +26,13 @@ module ::DiscourseNextcloudOffice
     end
 
     private
+
+    def visible_category
+      category = Category.find_by(id: params[:category_id])
+      raise Discourse::NotFound unless guardian.can_see?(category)
+
+      category
+    end
 
     def document_links
       DocumentLinks.new(base_url: configuration.base_url, guardian: guardian)

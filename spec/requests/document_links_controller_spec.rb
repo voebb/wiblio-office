@@ -104,11 +104,28 @@ RSpec.describe DiscourseNextcloudOffice::DocumentLinksController do
   end
 
   describe "#category" do
+    it "keeps the existing flat list of category references" do
+      sign_in(user)
+      reply = linked_post(topic: topic, user: other_user, raw: "[Office document](#{share})")
+
+      get "/nextcloud-office/categories/#{category.id}/document-links.json"
+
+      expect(response.status).to eq(200)
+      expect(response.parsed_body.fetch("documents").sole).to include(
+        "post_url" => reply.relative_url,
+        "link_label" => "Office document",
+      )
+    end
+  end
+
+  describe "#category_documents" do
     it "returns visible replies in that category and identifies alternate URLs to the same share" do
       sign_in(user)
       direct = "#{origin}/index.php/apps/richdocuments/public?shareToken=example-share"
       reply = linked_post(topic: topic, user: other_user, raw: "[Office document](#{share})")
+      reply.update!(created_at: 2.days.ago.change(usec: 0))
       alternate = linked_post(topic: topic, user: user, raw: "[Office document](#{direct})")
+      repeated = linked_post(topic: topic, user: other_user, raw: "[Same document](#{share})")
       unlisted = Fabricate(:topic, category: category, visible: false)
       linked_post(topic: unlisted, user: other_user, raw: "[Unlisted](#{share})")
       hidden = linked_post(topic: topic, user: other_user, raw: "[Hidden](#{share})")
@@ -117,16 +134,45 @@ RSpec.describe DiscourseNextcloudOffice::DocumentLinksController do
       child_topic = Fabricate(:topic, category: child)
       linked_post(topic: child_topic, user: other_user, raw: "[Subcategory](#{share})")
 
-      get "/nextcloud-office/categories/#{category.id}/document-links.json"
+      get "/nextcloud-office/categories/#{category.id}/documents.json"
 
       expect(response.status).to eq(200)
-      documents = response.parsed_body.fetch("documents")
-      expect(documents.pluck("post_url")).to contain_exactly(
-        reply.relative_url,
-        alternate.relative_url,
+      document = response.parsed_body.fetch("documents").sole
+      expect(document.fetch("posts").pluck("post_url")).to eq(
+        [reply.relative_url, alternate.relative_url, repeated.relative_url],
       )
-      expect(documents.pluck("reference_id").uniq.size).to eq(1)
+      expect(document.fetch("authors").pluck("username")).to contain_exactly(
+        user.username,
+        other_user.username,
+      )
+      expect(Time.iso8601(document.fetch("created_at"))).to eq(reply.created_at)
       expect(response.body).not_to include(share, direct)
+    end
+
+    it "includes all visible posts for a share on its first page and lists the share only once" do
+      sign_in(user)
+      earlier = linked_post(topic: topic, user: user, raw: "[Earlier mention](#{share})")
+      raw = 25.times.map { |index| "[Document #{index}](#{share}-#{index})" }.join("\n\n")
+      linked_post(topic: topic, user: user, raw: raw)
+      latest = linked_post(topic: topic, user: other_user, raw: "[Latest mention](#{share})")
+      endpoint = "/nextcloud-office/categories/#{category.id}/documents.json"
+
+      get endpoint
+      first_page = response.parsed_body
+      expect(first_page.fetch("documents").first.fetch("posts").pluck("post_id")).to eq(
+        [earlier.id, latest.id],
+      )
+
+      get endpoint, params: { before: first_page.fetch("next_before") }
+      next_page = response.parsed_body
+      expect(next_page.fetch("documents").size).to eq(1)
+      expect(next_page.fetch("next_before")).to be_nil
+      expect(
+        (first_page.fetch("documents") + next_page.fetch("documents"))
+          .pluck("reference_id")
+          .uniq
+          .size,
+      ).to eq(26)
     end
 
     it "follows a topic that moves to a different category" do
@@ -135,12 +181,12 @@ RSpec.describe DiscourseNextcloudOffice::DocumentLinksController do
       destination = Fabricate(:category)
       topic.update!(category: destination)
 
-      get "/nextcloud-office/categories/#{category.id}/document-links.json"
+      get "/nextcloud-office/categories/#{category.id}/documents.json"
       expect(response.parsed_body.fetch("documents")).to be_empty
 
-      get "/nextcloud-office/categories/#{destination.id}/document-links.json"
-      expect(response.parsed_body.fetch("documents")).to contain_exactly(
-        a_hash_including("post_url" => entry.relative_url, "category_id" => destination.id),
+      get "/nextcloud-office/categories/#{destination.id}/documents.json"
+      expect(response.parsed_body.fetch("documents").sole.fetch("posts").pluck("post_url")).to eq(
+        [entry.relative_url],
       )
     end
 
@@ -152,13 +198,15 @@ RSpec.describe DiscourseNextcloudOffice::DocumentLinksController do
       group.add(user)
       sign_in(user)
 
-      get "/nextcloud-office/categories/#{restricted.id}/document-links.json"
+      get "/nextcloud-office/categories/#{restricted.id}/documents.json"
       expect(response.status).to eq(200)
-      expect(response.parsed_body.fetch("documents").pluck("post_id")).to eq([entry.id])
+      expect(response.parsed_body.fetch("documents").sole.fetch("posts").pluck("post_id")).to eq(
+        [entry.id],
+      )
 
       group.remove(user)
 
-      get "/nextcloud-office/categories/#{restricted.id}/document-links.json"
+      get "/nextcloud-office/categories/#{restricted.id}/documents.json"
       expect(response.status).to eq(404)
 
       get "/nextcloud-office/document-links.json"

@@ -12,27 +12,56 @@ module ::DiscourseNextcloudOffice
     end
 
     def published(before:, author: nil, category: nil)
-      topics = Topic.listable_topics.visible.secured(@guardian).where.missing(:shared_draft)
-      topics = topics.where(category_id: category.id) if category
-
-      posts =
-        Post.where(topic_id: topics.select(:id), post_type: Post.types[:regular], hidden: false)
-      posts = posts.where(user_id: author.id) if author
-
-      links =
-        TopicLink.where(post_id: posts.select(:id), quote: false, reflection: false).where(
-          "LOWER(domain) = ?",
-          @host,
-        )
+      links = publication_links(author: author, category: category)
       links = links.where("topic_links.id < ?", before) if before
-      candidates =
-        links.order(id: :desc).limit(PAGE_SIZE + 1).includes(post: { topic: :category }).to_a
+      candidates = links.order(id: :desc).limit(PAGE_SIZE + 1).to_a
       results = candidates.first(PAGE_SIZE)
       rendered_by_post = {}
 
       {
         documents: results.filter_map { |link| published_reference(link, rendered_by_post) },
         next_before: candidates.length > PAGE_SIZE ? results.last.id : nil,
+      }
+    end
+
+    def category_documents(category:, before:)
+      groups = {}
+      seen = Set.new
+      next_before = nil
+
+      publication_links(category: category).find_in_batches(
+        batch_size: 100,
+        order: :desc,
+      ) do |links|
+        rendered_by_post = {}
+        links.each do |link|
+          entry = published_reference(link, rendered_by_post)
+          next unless entry
+
+          reference_id = entry.fetch(:reference_id)
+          if (group = groups[reference_id])
+            group.fetch(:posts)[entry.fetch(:post_id)] ||= entry
+          elsif seen.add?(reference_id) && (!before || link.id < before)
+            if groups.size < PAGE_SIZE
+              groups[reference_id] = {
+                newest_link_id: link.id,
+                posts: {
+                  entry.fetch(:post_id) => entry,
+                },
+              }
+            else
+              next_before ||= groups.values.last.fetch(:newest_link_id)
+            end
+          end
+        end
+      end
+
+      {
+        documents:
+          groups.map do |reference_id, group|
+            category_document(reference_id, group.fetch(:posts).values)
+          end,
+        next_before: next_before,
       }
     end
 
@@ -47,6 +76,37 @@ module ::DiscourseNextcloudOffice
 
     private
 
+    def publication_links(author: nil, category: nil)
+      topics = Topic.listable_topics.visible.secured(@guardian).where.missing(:shared_draft)
+      topics = topics.where(category_id: category.id) if category
+
+      posts =
+        Post.where(topic_id: topics.select(:id), post_type: Post.types[:regular], hidden: false)
+      posts = posts.where(user_id: author.id) if author
+
+      TopicLink
+        .where(post_id: posts.select(:id), quote: false, reflection: false)
+        .where("LOWER(domain) = ?", @host)
+        .includes(post: [:user, { topic: :category }])
+    end
+
+    def category_document(reference_id, posts)
+      {
+        reference_id: reference_id,
+        title:
+          posts.find { |post| post[:link_label] }&.fetch(:link_label) ||
+            posts.first.fetch(:topic_title),
+        authors:
+          posts.filter_map { |post| post[:author] }.uniq { |author| author.fetch(:username) },
+        created_at: posts.pluck(:created_at).min,
+        activity_at: posts.pluck(:activity_at).max,
+        posts:
+          posts
+            .sort_by { |post| [post.fetch(:created_at), post.fetch(:post_id)] }
+            .map { |post| post.slice(:post_id, :post_number, :post_url, :topic_title) },
+      }
+    end
+
     def published_reference(link, rendered_by_post)
       token = OfficeUrl.token_for(link.url, base_url: @base_url)
       post = link.post
@@ -60,10 +120,15 @@ module ::DiscourseNextcloudOffice
       {
         reference_id: OfficeUrl.digest([@base_url, token].join("/")),
         post_id: post.id,
+        post_number: post.post_number,
         post_url: post.relative_url,
         topic_title: post.topic.title,
         category_id: post.topic.category_id,
         link_label: link_label(matching_links),
+        author:
+          post.user && { username: post.user.username, avatar_template: post.user.avatar_template },
+        created_at: post.created_at,
+        activity_at: post.last_version_at || post.created_at,
       }
     end
 

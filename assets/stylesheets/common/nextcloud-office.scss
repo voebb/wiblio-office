@@ -1,3 +1,31 @@
+.navigation-controls:has(> .office-category-documents-button)
+  > .category-notifications-tracking {
+  // Keep the notification control after the topic button when the theme reorders it.
+  order: 3;
+}
+
+.office-category-documents {
+  .d-modal__container {
+    width: min(38em, 100%);
+  }
+
+  &__sources,
+  &__avatars {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1);
+  }
+
+  &__sources {
+    column-gap: var(--space-3);
+    margin: 0;
+    list-style: none;
+    font-size: var(--font-down-1);
+    overflow-wrap: anywhere;
+  }
+}
+
 .nextcloud-office-document {
   .d-modal__container {
     width: 38em;

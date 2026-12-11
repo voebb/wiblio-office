@@ -8,6 +8,10 @@ module ::DiscourseNextcloudOffice
       render json: document_links.published(before: page_position(:before), author: current_user)
     end
 
+    def personal_documents
+      render json: document_links.personal_documents(before: page_position(:before))
+    end
+
     def category
       render json:
                document_links.published(before: page_position(:before), category: visible_category)

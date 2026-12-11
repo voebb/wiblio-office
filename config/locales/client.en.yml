@@ -2,6 +2,9 @@ en:
   js:
     nextcloud_office:
       title: "Create an Office document"
+      personal_documents:
+        title: "Files"
+        empty: "You have not shared any Office files in visible posts yet."
       category_documents:
         title: "Documents in this selection"
         name: "Name"

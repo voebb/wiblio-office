@@ -26,17 +26,34 @@ module ::DiscourseNextcloudOffice
     end
 
     def category_documents(category:, before:, include_subcategories:)
+      links = publication_links(category:, include_subcategories:)
+      grouped_documents(links, before:)
+    end
+
+    def personal_documents(before:)
+      grouped_documents(publication_links(author: @guardian.user), before:)
+    end
+
+    def drafts(offset:)
+      candidates = Draft.stream(user: @guardian.user, offset: offset, limit: PAGE_SIZE + 1).to_a
+
+      {
+        drafts: candidates.first(PAGE_SIZE).filter_map { |draft| draft_reference(draft) },
+        next_offset: candidates.length > PAGE_SIZE ? offset + PAGE_SIZE : nil,
+      }
+    end
+
+    private
+
+    def grouped_documents(links, before:)
       groups = {}
       seen = Set.new
       badges = {}
       next_before = nil
 
-      publication_links(
-        category: category,
-        include_subcategories: include_subcategories,
-      ).find_in_batches(batch_size: 100, order: :desc) do |links|
+      links.find_in_batches(batch_size: 100, order: :desc) do |batch|
         rendered_by_post = {}
-        links.each do |link|
+        batch.each do |link|
           entry = published_reference(link, rendered_by_post)
           next unless entry
 
@@ -67,22 +84,11 @@ module ::DiscourseNextcloudOffice
       {
         documents:
           groups.map do |reference_id, group|
-            category_document(reference_id, group.fetch(:posts).values)
+            grouped_document(reference_id, group.fetch(:posts).values)
           end,
         next_before: next_before,
       }
     end
-
-    def drafts(offset:)
-      candidates = Draft.stream(user: @guardian.user, offset: offset, limit: PAGE_SIZE + 1).to_a
-
-      {
-        drafts: candidates.first(PAGE_SIZE).filter_map { |draft| draft_reference(draft) },
-        next_offset: candidates.length > PAGE_SIZE ? offset + PAGE_SIZE : nil,
-      }
-    end
-
-    private
 
     def publication_links(author: nil, category: nil, include_subcategories: false)
       topics = Topic.listable_topics.visible.secured(@guardian).where.missing(:shared_draft)
@@ -109,7 +115,7 @@ module ::DiscourseNextcloudOffice
         .includes(post: [:user, { topic: :category }])
     end
 
-    def category_document(reference_id, posts)
+    def grouped_document(reference_id, posts)
       {
         reference_id: reference_id,
         title:

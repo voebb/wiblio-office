@@ -10,6 +10,7 @@ DiscourseNextcloudOffice::Engine.routes.draw do
     post "upload-transfers" => "operations#create_upload_transfer"
     get "composer-access" => "operations#composer_access"
     get "document-links" => "document_links#mine"
+    get "my-documents" => "document_links#personal_documents"
     get "draft-document-links" => "document_links#drafts"
     get "categories/:category_id/document-links" => "document_links#category"
     get "categories/:category_id/documents" => "document_links#category_documents"

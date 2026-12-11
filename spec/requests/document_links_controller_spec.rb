@@ -103,6 +103,65 @@ RSpec.describe DiscourseNextcloudOffice::DocumentLinksController do
     end
   end
 
+  describe "#personal_documents" do
+    let(:endpoint) { "/nextcloud-office/my-documents.json" }
+
+    it "requires a session" do
+      get endpoint
+
+      expect(response.status).to eq(403)
+    end
+
+    it "groups only the current user's visible shares" do
+      sign_in(user)
+      first = linked_post(topic: topic, user: user, raw: "[Plan.docx](#{share})")
+      second = linked_post(topic: topic, user: user, raw: share)
+      linked_post(topic: topic, user: other_user, raw: "[Another mention](#{share})")
+      linked_post(topic: topic, user: other_user, raw: "[Separate document](#{share}-other)")
+      restricted = Fabricate(:private_category, group: Fabricate(:group))
+      restricted_topic = Fabricate(:topic, category: restricted, user: user)
+      linked_post(topic: restricted_topic, user: user, raw: "[Restricted](#{share}-restricted)")
+      save_draft(user, Draft::NEW_TOPIC, "[Draft document](#{share}-draft)")
+
+      get endpoint, params: { user_id: other_user.id }
+
+      expect(response.status).to eq(200)
+      document = response.parsed_body.fetch("documents").sole
+      expect(document.fetch("title")).to eq("Plan.docx")
+      expect(document.fetch("posts").pluck("post_url")).to eq(
+        [first.relative_url, second.relative_url],
+      )
+      expect(response.body).not_to include(share)
+    end
+
+    it "paginates grouped shares without repeating a share" do
+      sign_in(user)
+      earlier = linked_post(topic: topic, user: user, raw: "[First mention](#{share})")
+      raw = 25.times.map { |index| "[Document #{index}](#{share}-#{index})" }.join("\n\n")
+      linked_post(topic: topic, user: user, raw: raw)
+      latest = linked_post(topic: topic, user: user, raw: "[Latest mention](#{share})")
+
+      get endpoint
+
+      first_page = response.parsed_body
+      expect(first_page.fetch("documents").first.fetch("posts").pluck("post_id")).to eq(
+        [earlier.id, latest.id],
+      )
+
+      get endpoint, params: { before: first_page.fetch("next_before") }
+
+      next_page = response.parsed_body
+      expect(next_page.fetch("documents").size).to eq(1)
+      expect(next_page.fetch("next_before")).to be_nil
+      expect(
+        (first_page.fetch("documents") + next_page.fetch("documents"))
+          .pluck("reference_id")
+          .uniq
+          .size,
+      ).to eq(26)
+    end
+  end
+
   describe "#category" do
     it "keeps the existing flat list of category references" do
       sign_in(user)

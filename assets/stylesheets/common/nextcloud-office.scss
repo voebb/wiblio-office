@@ -90,6 +90,31 @@
   margin-block-end: var(--space-3);
 }
 
+.nextcloud-office-composer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-block-start: var(--space-2);
+
+  .btn {
+    max-inline-size: 100%;
+    white-space: normal;
+  }
+}
+
+.nextcloud-office-pending-list {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  list-style: none;
+
+  .btn {
+    max-inline-size: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+
 .nextcloud-office-document {
   .d-modal__container {
     width: 38em;

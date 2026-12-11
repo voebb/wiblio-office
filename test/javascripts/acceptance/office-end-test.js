@@ -130,6 +130,6 @@ acceptance("Nextcloud Office | Import attachment", function (needs) {
     assert
       .dom('.nextcloud-office-end [role="alert"]')
       .includesText("This link could not be downloaded publicly.");
-    assert.dom(".nextcloud-office-end [role='status']").doesNotExist();
+    assert.dom(".nextcloud-office-end p[role='status']").doesNotExist();
   });
 });

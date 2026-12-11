@@ -1,6 +1,5 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { fn } from "@ember/helper";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import Form from "discourse/components/form";
@@ -33,6 +32,14 @@ export default class NextcloudOfficeDrafts extends Component {
         model,
         data.share_password
       );
+      if (
+        this.isDestroying ||
+        this.composer.model !== model ||
+        model.draftKey !== this.args.model.draftKey
+      ) {
+        this.nextcloudOffice.reportDetachedResult(result);
+        return null;
+      }
       this.result = result;
       return standaloneOfficeUrl(result);
     });

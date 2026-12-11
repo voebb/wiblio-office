@@ -28,21 +28,27 @@ en:
       public_link: "This creates a public editable link. Discourse topic and group permissions do not protect it."
       retry: "Creation is not confirmed. Retry with the same values; do not start a new operation."
       ready: "Your document is ready. You can open its public link here."
-      last_result: "Open last Office document"
-      last_result_empty: "No Office result is available in this session yet."
+      result:
+        title: "Office link is ready"
+        open: "Open file"
+        copy: "Copy link"
+        copied: "Link copied"
+        copy_failed: "The link could not be copied."
       upload_failed: "The Office file could not be transferred. Check the connection to Nextcloud and try again."
       resume: "Resuming an unconfirmed operation. Enter the same password again if one was used."
       draft:
-        prepare_notice: "This creates a private Office draft. Use Manage Office drafts to delete it before you share it."
-        prepared: "The private file was prepared. You can manage it from its original draft."
+        prepare_notice: "The file stays private at first. Use the actions in the draft to share or delete it."
+        prepared: "The private file is ready. You can share or delete it from the original draft."
         manage: "Manage Office drafts"
-        none: "There are no private Office documents in this draft."
+        actions:
+          one: "Share or delete private Office draft"
+          other: "Share or delete %{count} private Office drafts"
         select: "Office draft"
         release: "Share before posting"
         release_notice: "Sharing lets you open the file in Nextcloud before posting. The file stays in Nextcloud if you later discard the forum draft."
         discard: "Delete private Office draft"
         discard_confirm: "Delete the private Nextcloud file %{name}?"
-        publish_failed: "The Office draft could not be shared. Use Manage Office drafts to check the file before posting."
+        publish_failed: "The Office draft could not be shared. Open its actions below the editor."
       # Empty by default: the card keeps the texts Nextcloud provides.
       onebox:
         source: ""
@@ -50,14 +56,15 @@ en:
       destination:
         title: "Choose where to keep the Office file"
         storage: "Storage destination"
-        history: "Review Office uploads"
-        history_empty: "No Office uploads are available in this session yet."
-        history_notice: "Office upload choices and completed copies from this browser session. A copy does not inherit Discourse permissions. Returning to the original unchanged draft is required to retry an unfinished transfer."
-        overflow: "The 32-file choice list is full. Additional uploads remain normal forum attachments; no Nextcloud copy was started for them."
+        pending:
+          one: "Resume Office upload"
+          other: "%{count} pending Office uploads"
+        pending_title: "Pending Office uploads"
+        overflow: "There are already 32 pending Office choices. The new upload remains a forum attachment."
         forum: "Keep in the forum"
         nextcloud: "Collaborate in Nextcloud"
         confirm: "Copy to Nextcloud and replace attachment"
-        in_progress: "The transfer has started. Closing this dialog keeps the attachment but does not undo the Nextcloud copy. A completed copy remains available under the last Office result."
+        in_progress: "The transfer continues in the background if you close this dialog. The attachment stays in the draft and a notification shows the link when the copy is ready."
         not_replaced: "The copy is ready, but the attachment reference could not be safely replaced. The original attachment is unchanged. You can open the copy here."
       promotion:
         menu: "Edit together online"
@@ -86,7 +93,7 @@ en:
         retry: "The import could not be confirmed. Retry the same import to check the result."
         retry_button: "Retry import"
       errors:
-        draft_password_required: "This Office draft requires its share password. Open Manage Office drafts and enter the password before posting."
+        draft_password_required: "This Office draft requires its share password. Enter it in the draft actions below the editor."
         draft_storage_unavailable: "Private Office draft storage could not be verified. Contact an administrator."
         cloud_action_not_allowed: "Office cloud actions are unavailable for this target. Check that the topic is published and that you have the necessary category and posting permissions."
         collaboration_not_available: "This Nextcloud link is not available for import."

@@ -2,8 +2,9 @@ import { tracked } from "@glimmer/tracking";
 import { cancel, next } from "@ember/runloop";
 import Service, { service } from "@ember/service";
 import { bind } from "discourse/lib/decorators";
+import { i18n } from "discourse-i18n";
 import OfficeDestination from "../components/modal/nextcloud-office-destination.gjs";
-import OfficeUploadHistory from "../components/modal/nextcloud-office-upload-history.gjs";
+import OfficePendingUploads from "../components/modal/nextcloud-office-pending-uploads.gjs";
 import {
   composerTarget,
   sameComposerTarget,
@@ -16,7 +17,6 @@ const MAX_CHOICES = 32;
 
 class UploadChoice {
   @tracked state = "awaiting";
-  @tracked result = null;
 
   constructor(reference, target) {
     this.reference = reference;
@@ -34,9 +34,9 @@ export default class OfficeUploadChoices extends Service {
   @service modal;
   @service nextcloudOffice;
   @service siteSettings;
+  @service toasts;
 
   @tracked entries = [];
-  @tracked overflow = false;
 
   #active = null;
   #lastRaw = new WeakMap();
@@ -51,6 +51,17 @@ export default class OfficeUploadChoices extends Service {
     this.appEvents.off("composer:all-uploads-complete", this.scheduleNext);
     this.appEvents.off("composer:upload-error", this.scheduleNext);
     this.#sources.clear();
+  }
+
+  get pendingCount() {
+    return this.#pendingEntries.length;
+  }
+
+  get #pendingEntries() {
+    if (!this.#enabled()) {
+      return [];
+    }
+    return this.entries.filter((entry) => this.#canChoose(entry));
   }
 
   start() {
@@ -100,8 +111,12 @@ export default class OfficeUploadChoices extends Service {
     if (!reference) {
       return;
     }
+    this.entries = this.entries.filter((entry) => entry.reference.valid);
     if (this.entries.length >= MAX_CHOICES) {
-      this.overflow = true;
+      this.toasts.warning({
+        key: "nextcloud-office-upload-limit",
+        data: { message: i18n("nextcloud_office.destination.overflow") },
+      });
       return;
     }
     this.entries = [
@@ -117,13 +132,33 @@ export default class OfficeUploadChoices extends Service {
     this.#scheduled = next(() => this.#showNext());
   }
 
-  openHistory() {
-    this.modal.show(OfficeUploadHistory, {
+  @bind
+  openPending() {
+    const entries = this.#pendingEntries;
+    if (!entries.length || this.#active || this.modal.activeModal) {
+      return;
+    }
+    if (entries.length === 1) {
+      return this.#show(entries[0]);
+    }
+    this.modal.show(OfficePendingUploads, {
       model: {
-        choices: this,
+        entries,
         select: (entry) => this.#show(entry),
       },
     });
+  }
+
+  #canChoose(entry) {
+    return (
+      entry.state !== "transferring" &&
+      entry.reference.isCurrent(this.composer) &&
+      this.#canTransfer(entry.reference.model, entry.target)
+    );
+  }
+
+  #forget(entry) {
+    this.entries = this.entries.filter((candidate) => candidate !== entry);
   }
 
   #enabled() {
@@ -149,11 +184,8 @@ export default class OfficeUploadChoices extends Service {
     ) {
       return;
     }
-    const entry = this.entries.find(
-      (candidate) =>
-        candidate.state === "awaiting" &&
-        candidate.reference.isCurrent(this.composer) &&
-        this.#canTransfer(candidate.reference.model, candidate.target)
+    const entry = this.#pendingEntries.find(
+      (candidate) => candidate.state === "awaiting"
     );
     if (entry) {
       this.#show(entry);
@@ -161,13 +193,11 @@ export default class OfficeUploadChoices extends Service {
   }
 
   async #show(entry) {
-    if (this.#active || !this.#enabled()) {
-      return;
-    }
     if (
-      !entry.result &&
-      (!entry.reference.isCurrent(this.composer) ||
-        !this.#canTransfer(entry.reference.model, entry.target))
+      this.#active ||
+      !this.#enabled() ||
+      !this.entries.includes(entry) ||
+      !this.#canChoose(entry)
     ) {
       return;
     }
@@ -178,14 +208,13 @@ export default class OfficeUploadChoices extends Service {
           fileName: entry.fileName,
           fileType: entry.fileType,
           operationKey: entry.operationKey,
-          result: entry.result,
           resuming: entry.state === "pending",
           transfer: (data) => this.#transfer(entry, data),
           applyResult: (result) => this.#apply(entry, result),
         },
       });
       if (entry.state === "awaiting") {
-        entry.state = "kept";
+        this.#forget(entry);
       }
     } finally {
       this.#active = null;
@@ -203,7 +232,7 @@ export default class OfficeUploadChoices extends Service {
       };
     }
     entry.fileName = data.file_name;
-    entry.state = "pending";
+    entry.state = "transferring";
     try {
       const result = await this.nextcloudOffice.transferUpload(
         entry.reference.upload.id,
@@ -213,13 +242,13 @@ export default class OfficeUploadChoices extends Service {
           ? entry.target
           : null
       );
-      entry.result = result;
-      entry.state = "ready";
+      this.#forget(entry);
       return result;
     } catch (error) {
-      if (officeErrorCode(error) === "share_password_rejected") {
-        entry.state = "kept";
-      }
+      entry.state =
+        officeErrorCode(error) === "share_password_rejected"
+          ? "retry"
+          : "pending";
       throw error;
     }
   }
@@ -238,7 +267,6 @@ export default class OfficeUploadChoices extends Service {
       result
     );
     if (applied) {
-      entry.state = "applied";
       this.#lastRaw.set(reference.model, reference.model.reply);
       this.#rebaseAll(reference.model, reference.model.reply);
     }

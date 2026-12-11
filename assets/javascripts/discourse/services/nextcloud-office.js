@@ -2,6 +2,8 @@ import { tracked } from "@glimmer/tracking";
 import Service, { service } from "@ember/service";
 import { ajax } from "discourse/lib/ajax";
 import { bind } from "discourse/lib/decorators";
+import { clipboardCopy } from "discourse/lib/utilities";
+import { i18n } from "discourse-i18n";
 import {
   composerTarget,
   sameComposerTarget,
@@ -13,8 +15,8 @@ export default class NextcloudOffice extends Service {
   @service appEvents;
   @service composer;
   @service siteSettings;
+  @service toasts;
 
-  @tracked lastResult = null;
   @tracked pendingOperation = null;
 
   #accessRequest;
@@ -88,7 +90,7 @@ export default class NextcloudOffice extends Service {
         type: "POST",
         data: { ...data, ...target, operation_key: operationKey },
       });
-      this.#accept(result);
+      this.#validateResult(result);
       this.pendingOperation = null;
       return result;
     } catch (error) {
@@ -127,7 +129,7 @@ export default class NextcloudOffice extends Service {
       },
     });
     this.#draftPasswords.delete(draft.key);
-    this.#accept(result);
+    this.#validateResult(result);
     return result;
   }
 
@@ -158,7 +160,7 @@ export default class NextcloudOffice extends Service {
       contentType: false,
     });
     this.#uploadKeys.delete(uploadId);
-    this.#accept(result);
+    this.#validateResult(result);
     insertText(standaloneOfficeUrl(result));
     return result;
   }
@@ -173,8 +175,48 @@ export default class NextcloudOffice extends Service {
         operation_key: operationKey,
       },
     });
-    this.#accept(result);
+    this.#validateResult(result);
     return result;
+  }
+
+  reportDetachedResult(result) {
+    this.toasts.success({
+      key: result.operation_key
+        ? `nextcloud-office-result-${result.operation_key}`
+        : undefined,
+      autoClose: false,
+      showProgressBar: false,
+      data: {
+        title: i18n("nextcloud_office.result.title"),
+        message: result.file_name,
+        actions: [
+          {
+            class: "nextcloud-office-result-open",
+            label: i18n("nextcloud_office.result.open"),
+            action: () =>
+              window.open(result.url, "_blank", "noopener,noreferrer"),
+          },
+          {
+            class: "nextcloud-office-result-copy",
+            label: i18n("nextcloud_office.result.copy"),
+            action: () => this.#copyResultLink(result.url),
+          },
+        ],
+      },
+    });
+  }
+
+  async #copyResultLink(url) {
+    try {
+      await clipboardCopy(url);
+      this.toasts.success({
+        data: { message: i18n("nextcloud_office.result.copied") },
+      });
+    } catch {
+      this.toasts.error({
+        data: { message: i18n("nextcloud_office.result.copy_failed") },
+      });
+    }
   }
 
   #rememberUpload(uploadId, operationKey) {
@@ -193,10 +235,9 @@ export default class NextcloudOffice extends Service {
     };
   }
 
-  #accept(result) {
+  #validateResult(result) {
     if (!result.success || !/^https:\/\//.test(result.url)) {
       throw new Error("invalid_office_result");
     }
-    this.lastResult = result;
   }
 }

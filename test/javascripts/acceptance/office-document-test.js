@@ -118,27 +118,41 @@ acceptance("Nextcloud Office | Document dialog", function (needs) {
     await settled();
   }
 
-  test("opens both empty result menus without starting an operation", async function (assert) {
+  test("keeps recovery and draft actions out of an empty composer", async function (assert) {
     await visit("/latest");
     await click("#create-topic");
-
     await click(".toolbar-menu__options-trigger");
-    await click("button[data-name='nextcloud-office-last-result']");
-    assert
-      .dom(".nextcloud-office-last-result")
-      .includesText("No Office result is available", "shows the empty result");
-    await click(".nextcloud-office-last-result .modal-close");
 
-    await click(".toolbar-menu__options-trigger");
-    await click("button[data-name='nextcloud-office-upload-history']");
-    assert
-      .dom(".nextcloud-office-upload-history")
-      .includesText(
-        "No Office uploads are available",
-        "shows the empty history"
-      );
-    assert.strictEqual(calls, 0, "does not create a document");
-    assert.deepEqual(transferBodies, [], "does not transfer a document");
+    assert.dom("button[data-name='nextcloud-office-docx']").exists();
+    for (const name of ["last-result", "upload-history", "drafts"]) {
+      assert.dom(`button[data-name='nextcloud-office-${name}']`).doesNotExist();
+    }
+    assert.dom(".nextcloud-office-composer-actions").doesNotExist();
+    assert.strictEqual(calls, 0);
+  });
+
+  test("offers draft actions only while a private file is in the current draft", async function (assert) {
+    await visit("/latest");
+    await click("#create-topic");
+    const owner = getOwner(this);
+    owner.lookup(
+      "service:site-settings"
+    ).nextcloud_office_private_draft_folder = "SyntheticDrafts";
+    const active = owner.lookup("service:composer").model;
+    assert.dom(".nextcloud-office-private-draft-action").doesNotExist();
+
+    active.set(
+      "reply",
+      "[Private.docx](/nextcloud-office/draft-ref/SyntheticKey)"
+    );
+    await settled();
+    await click(".nextcloud-office-private-draft-action");
+    assert.dom(".nextcloud-office-drafts").includesText("Private.docx");
+    await click(".nextcloud-office-drafts .modal-close");
+
+    active.set("reply", "A draft without the private file.");
+    await settled();
+    assert.dom(".nextcloud-office-private-draft-action").doesNotExist();
   });
 
   test("creates a document with an optional password and inserts one native link", async function (assert) {
@@ -309,10 +323,10 @@ acceptance("Nextcloud Office | Document dialog", function (needs) {
         "href",
         "https://cloud.example.com/index.php/apps/richdocuments/public?shareToken=SyntheticToken"
       );
-    assert.strictEqual(
-      getOwner(this).lookup("service:nextcloud-office").lastResult.file_name,
-      "Plan.docx"
-    );
+    await click(".nextcloud-office-document .modal-close");
+    assert.dom(".fk-d-default-toast").includesText("Plan.docx");
+    assert.dom(".nextcloud-office-result-open").exists();
+    assert.dom(".nextcloud-office-result-copy").exists();
   });
 
   test("transfers all six Office formats as multipart and inserts one link each", async function (assert) {

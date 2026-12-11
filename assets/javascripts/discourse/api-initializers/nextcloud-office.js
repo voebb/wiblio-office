@@ -1,8 +1,7 @@
 import { apiInitializer } from "discourse/lib/api";
 import { i18n } from "discourse-i18n";
 import OfficeDocument from "discourse/plugins/discourse-nextcloud-office/discourse/components/modal/nextcloud-office-document";
-import OfficeDrafts from "../components/modal/nextcloud-office-drafts.gjs";
-import OfficeLastResult from "../components/modal/nextcloud-office-last-result.gjs";
+import OfficeComposerActions from "../components/office-composer-actions.gjs";
 import PostMenuOfficeEnd from "../components/post-menu-office-end.gjs";
 import PostMenuOfficePromotion from "../components/post-menu-office-promotion.gjs";
 import {
@@ -72,25 +71,7 @@ export default apiInitializer((api) => {
     });
   }
 
-  api.addComposerToolbarPopupMenuOption({
-    name: "nextcloud-office-drafts",
-    icon: "file",
-    label: "nextcloud_office.draft.manage",
-    condition: () =>
-      Boolean(settings.nextcloud_office_private_draft_folder) &&
-      office.canUseComposer(composer.model),
-    action: () => {
-      const composerModel = composer.model;
-      const drafts = officeDrafts(composerModel?.reply);
-      if (!drafts.length) {
-        dialog.alert(i18n("nextcloud_office.draft.none"));
-        return;
-      }
-      modal.show(OfficeDrafts, {
-        model: { composerModel, draftKey: composerModel.draftKey, drafts },
-      });
-    },
-  });
+  api.renderInOutlet("composer-after-composer-editor", OfficeComposerActions);
 
   if (settings.nextcloud_office_private_draft_folder) {
     api.composerBeforeSave(function () {
@@ -100,6 +81,7 @@ export default apiInitializer((api) => {
           try {
             const result = await office.publishDraft(draft, this);
             if (composer.model !== this || this.draftKey !== draftKey) {
+              office.reportDetachedResult(result);
               throw new Error("office_draft_changed");
             }
             replaceOfficeDraft(this, draft, standaloneOfficeUrl(result));
@@ -113,21 +95,6 @@ export default apiInitializer((api) => {
       });
     });
   }
-
-  api.addComposerToolbarPopupMenuOption({
-    name: "nextcloud-office-last-result",
-    icon: "file",
-    label: "nextcloud_office.last_result",
-    action: () =>
-      modal.show(OfficeLastResult, { model: { result: office.lastResult } }),
-  });
-
-  api.addComposerToolbarPopupMenuOption({
-    name: "nextcloud-office-upload-history",
-    icon: "file",
-    label: "nextcloud_office.destination.history",
-    action: () => choices.openHistory(),
-  });
 
   choices.start();
   api.addComposerUploadPreProcessor(

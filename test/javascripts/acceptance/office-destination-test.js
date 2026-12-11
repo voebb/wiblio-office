@@ -149,7 +149,7 @@ acceptance("Nextcloud Office | Upload destination dialog", function (needs) {
     await click('.nextcloud-office-destination button[type="submit"]');
     assert
       .dom('.nextcloud-office-destination [role="status"]')
-      .includesText("does not undo the Nextcloud copy");
+      .includesText("continues in the background");
     assert
       .dom('.nextcloud-office-destination button[type="submit"]')
       .isDisabled();
@@ -160,6 +160,9 @@ acceptance("Nextcloud Office | Upload destination dialog", function (needs) {
     assert.strictEqual(retained, result);
     assert.strictEqual(applied.length, 0);
     assert.dom(".nextcloud-office-destination").doesNotExist();
+    assert.dom(".fk-d-default-toast").includesText("Choice.docx");
+    assert.dom(".nextcloud-office-result-open").exists();
+    assert.dom(".nextcloud-office-result-copy").exists();
   });
 
   test("an unsafe reference replacement leaves the completed copy visible", async function (assert) {

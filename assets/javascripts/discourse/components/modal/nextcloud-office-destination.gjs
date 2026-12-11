@@ -1,6 +1,7 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
+import { service } from "@ember/service";
 import Form from "discourse/components/form";
 import DButton from "discourse/ui-kit/d-button";
 import DModal from "discourse/ui-kit/d-modal";
@@ -13,6 +14,8 @@ function isNextcloud(destination) {
 }
 
 export default class NextcloudOfficeDestination extends Component {
+  @service nextcloudOffice;
+
   @tracked error = null;
   @tracked saving = false;
   @tracked result = null;
@@ -28,11 +31,6 @@ export default class NextcloudOfficeDestination extends Component {
 
   #closed = false;
   #operationKey = this.args.model.operationKey || crypto.randomUUID();
-
-  constructor() {
-    super(...arguments);
-    this.result = this.args.model.result;
-  }
 
   get extension() {
     return `.${this.args.model.fileType}`;
@@ -63,8 +61,9 @@ export default class NextcloudOfficeDestination extends Component {
     }
     this.error = null;
     this.saving = true;
+    let result;
     try {
-      const result = await this.args.model.transfer(
+      result = await this.args.model.transfer(
         {
           destination: "nextcloud",
           file_name: `${stem}${this.extension}`,
@@ -73,15 +72,20 @@ export default class NextcloudOfficeDestination extends Component {
         },
         this.#operationKey
       );
-      // The transfer owner retains the result even if this dialog was closed.
       if (this.#closed || this.isDestroying) {
+        this.nextcloudOffice.reportDetachedResult(result);
         return;
       }
       this.result = result;
       if (await this.args.model.applyResult(result)) {
         this.close();
+      } else {
+        this.nextcloudOffice.reportDetachedResult(result);
       }
     } catch (error) {
+      if (result) {
+        this.nextcloudOffice.reportDetachedResult(result);
+      }
       if (!this.#closed && !this.isDestroying) {
         this.error = officeErrorMessage(error);
       }

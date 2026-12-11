@@ -191,8 +191,12 @@ for (const mode of ["markdown", "rich"]) {
       await confirm();
       assert.dom('.nextcloud-office-destination [role="alert"]').exists();
       assert.strictEqual(composer.model.reply, before);
+      await click(".nextcloud-office-destination .modal-close");
+      assert.dom(".nextcloud-office-pending-uploads").exists();
       fail = false;
-      await click('.nextcloud-office-destination button[type="submit"]');
+      await click(".nextcloud-office-pending-uploads");
+      await confirm();
+      assert.dom(".nextcloud-office-pending-uploads").doesNotExist();
       assert.strictEqual(transfers.length, 2);
       assert.strictEqual(
         transfers[0].get("operation_key"),
@@ -242,21 +246,14 @@ for (const mode of ["markdown", "rich"]) {
       );
     });
 
-    test("a completed copy stays reachable after its draft reference is removed", async function (assert) {
+    test("keeping the forum attachment resolves the choice", async function (assert) {
       const composer = await openComposer(this);
       await addFiles([createFile("Choice.docx")]);
-      await confirm();
-      const url = "https://cloud.example.com/s/Choice1";
-      assert.true(composer.model.reply.includes(url));
-      composer.model.set("reply", "Reference removed by the author.");
-      await settled();
-      const choices = owner.lookup("service:office-upload-choices");
-      assert.strictEqual(choices.entries.at(-1).result.url, url);
-      assert.strictEqual(transfers.length, 1);
-      assert.strictEqual(
-        composer.model.reply,
-        "Reference removed by the author."
-      );
+      await click('.nextcloud-office-destination button[type="submit"]');
+
+      assert.dom(".nextcloud-office-pending-uploads").doesNotExist();
+      assert.true(composer.model.reply.includes(getUploadMarkdown(upload())));
+      assert.strictEqual(transfers.length, 0);
     });
   });
 }

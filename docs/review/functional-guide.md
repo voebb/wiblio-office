@@ -59,27 +59,27 @@ Discourse can still clean up unreferenced forum uploads under its own rules.
 4. On success, the plugin inserts the share URL as a separate paragraph in
    the originating draft. Review the draft and publish it as usual. Creating
    the file and share happens at confirmation, before the post is published.
-5. Click the link or preview card to open the document. For alternate ways to
-   retrieve it, see [result recovery](#4-find-composer-results-and-retry).
+5. Click the link or preview card to open the document. For a result that could not be inserted, see
+   [result recovery](#4-find-composer-results-and-retry).
 
 If a request times out or the result is unconfirmed, retry with the **same**
 name and password. If you closed the dialog, choose the same template format
 again in the same browser session and permitted context. The plugin retains the
 pending name and operation for that retry, but you must re-enter the password.
 If the operation finishes after you switch drafts, it does not insert the URL
-in the other draft; the result remains accessible through **Open last Office document**.
+in the other draft. A completion notice lets you open the file or copy its link.
 
 ### Private Office drafts
 
 If the forum has enabled private draft storage, **Create document**
 instead inserts a private reference. Posting turns that reference into
 a Nextcloud share. To open it in Collabora before posting, select
-**Manage Office drafts** from the Composer toolbar, choose the document
+**Share or delete private Office draft** below the editor, choose the document
 and select **Share before posting**. If the draft requires a share
 password, you may need to enter it again after reopening the draft.
 
-To delete a private document, open **Manage Office drafts**, select the
-document and confirm **Delete private Office draft** before discarding
+To delete a private document, open its actions below the editor, select
+the document and confirm **Delete private Office draft** before discarding
 the forum draft. Saving or closing the Composer keeps the file. Once
 sharing has started, the file stays in Nextcloud even if the forum draft
 is discarded or posting fails.
@@ -91,7 +91,7 @@ is discarded or posting fails.
    attachment first, using its normal upload process.
 2. For an eligible Office file, the plugin opens **Choose where to keep the
    Office file**. If another modal is open or more uploads are still processing,
-   check **Review Office uploads** for choices that have been queued.
+   use the pending Office upload action below the editor to resume a choice.
 3. Choose one of the following:
    - **Keep in the forum** is the default. Confirm it, or dismiss the dialog
      without starting a transfer. The existing attachment stays in the draft,
@@ -107,26 +107,26 @@ is discarded or posting fails.
    prevent cloud actions, eligible Office files also stay as normal
    attachments without a Nextcloud destination choice.
 
-Transfers are offered one at a time. The upload list holds up to 32 choices
+Transfers are offered one at a time. The upload queue holds up to 32 unresolved choices
 in the current browser session; further files remain normal attachments.
 Same-named Office uploads are handled as separate occurrences. Closing the
 dialog after a transfer starts leaves the attachment in place; it does not
 cancel or undo the copy that may already be in progress. If a copy finishes
-but safe replacement is no longer possible, the dialog can show the result
-link, and the completed copy also remains in the session's result menus.
+but safe replacement is no longer possible, a completion notice offers the
+copy’s link.
 
 ## 4. Find Composer results and retry
 
-| Toolbar entry | What to do |
+| Situation | Where to continue |
 | --- | --- |
-| **Open last Office document** | Open the dialog and click the displayed filename to open the latest successful Composer creation or transfer in a new tab. With no result, the dialog shows an empty state. |
-| **Review Office uploads** | Open the session's list of upload choices and completed copies. Click a completed filename to open its link in a new tab. To revisit a choice or retry an unfinished transfer, return to the original draft with the attachment still present and eligible, then select its filename. Use the same transfer details and re-enter the same password if one was used. |
+| A finished file could not be inserted into the original draft | Open the file or copy its link from the completion notice. The notice stays available until you dismiss it. |
+| An upload is waiting for a choice or can be retried | Reopen the original draft and use the pending Office upload action below the editor. Retry with the same transfer details and password, if one was used. |
+| A private Office file is part of the current draft | Use the draft actions below the editor to share it before posting or confirm its deletion. |
+| An Office link was published in a forum post | Open **Files** in your profile activity to find the share and its source posts. |
 
-These menus use in-memory browser state; reload or a new tab does not restore
-the history. They are not a list of all documents in Nextcloud or a substitute
-for saving the link. If the draft or attachment has changed so that the plugin
-cannot safely match it, it will not start a retry from that entry. Already
-created links in saved posts still work according to Nextcloud's share settings.
+Pending uploads and completion notices use the current browser session. An
+upload can be retried while the original attachment can still be matched and
+cloud actions remain allowed in that draft.
 
 ## 5. Work with a published post
 

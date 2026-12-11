@@ -36,11 +36,6 @@ export default class NextcloudOfficeDocument extends Component {
   #origin = this.composer.model;
   #draftKey = this.composer.model?.draftKey;
 
-  constructor() {
-    super(...arguments);
-    this.result = this.args.model.result;
-  }
-
   get extension() {
     return `.${this.args.model.fileType}`;
   }
@@ -50,11 +45,7 @@ export default class NextcloudOfficeDocument extends Component {
   }
 
   get title() {
-    return i18n(
-      this.args.model.result
-        ? "nextcloud_office.last_result"
-        : `nextcloud_office.${this.args.model.fileType}`
-    );
+    return i18n(`nextcloud_office.${this.args.model.fileType}`);
   }
 
   @action
@@ -93,11 +84,15 @@ export default class NextcloudOfficeDocument extends Component {
             this.#operationKey,
             this.args.model.target
           );
+      const detached = this.isDestroying || !this.#matchesOrigin();
+      if (detached && result.url) {
+        this.nextcloudOffice.reportDetachedResult(result);
+      }
       if (this.isDestroying) {
         return;
       }
       this.result = result;
-      if (this.#matchesOrigin()) {
+      if (!detached) {
         this.appEvents.trigger(
           "composer:insert-text",
           this.args.model.privateDraft

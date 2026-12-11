@@ -35,15 +35,17 @@ RSpec.describe "Office document creation" do
         composer.rich_editor.send_keys("Keep this original text.")
       end
       find(".toolbar-menu__options-trigger").click
-      find("button[data-name='nextcloud-office-last-result']").click
-      expect(page).to have_css(".nextcloud-office-last-result", text: "No Office result is available")
-      expect(page).to have_no_button("Create document")
-      find(".nextcloud-office-last-result .modal-close").click
-      find(".toolbar-menu__options-trigger").click
+      expect(page).to have_no_css("button[data-name='nextcloud-office-last-result']")
+      expect(page).to have_no_css("button[data-name='nextcloud-office-upload-history']")
+      expect(page).to have_no_css("button[data-name='nextcloud-office-drafts']")
+      expect(page).to have_no_css(".nextcloud-office-composer-actions")
       find("button[data-name='nextcloud-office-docx']").click
       expect(page).to have_css(".nextcloud-office-document")
       expect(SiteSetting.default_theme_id).to eq(Theme.foundation_theme.id)
-      expect(page).to have_css("meta[name='discourse_theme_id'][content='#{Theme.foundation_theme.id}']", visible: :all)
+      expect(page).to have_css(
+        "meta[name='discourse_theme_id'][content='#{Theme.foundation_theme.id}']",
+        visible: :all,
+      )
 
       [[1440, 1000], [1024, 900], [768, 1024], [320, 800]].each do |width, height|
         page.current_window.resize_to(width, height)
@@ -89,22 +91,14 @@ RSpec.describe "Office document creation" do
       find('.nextcloud-office-document input[name="file_name"]').fill_in(with: "Synthetic.docx")
       find('.nextcloud-office-document button[type="submit"]').click
       expect(page).to have_no_css(".nextcloud-office-document")
-      find(".toolbar-menu__options-trigger").click
-      find("button[data-name='nextcloud-office-last-result']").click
-      expect(page).to have_css(
-        '.nextcloud-office-last-result a[href^="https://cloud.example.com/s/"]',
-        text: "Synthetic.docx",
-      )
-      find(".nextcloud-office-last-result .modal-close").click
+      expect(page).to have_no_css(".nextcloud-office-result-open")
       if mode == :markdown
         expect(composer.composer_input.value).to include(
           "Keep this original text.",
           "https://cloud.example.com/s/",
         )
       else
-        expect(composer.rich_editor).to have_css(
-          'a[href^="https://cloud.example.com/s/"]',
-        )
+        expect(composer.rich_editor).to have_css('a[href^="https://cloud.example.com/s/"]')
         expect(composer.rich_editor).to have_content("Keep this original text.")
         composer.toggle_rich_editor
       end
@@ -175,13 +169,9 @@ RSpec.describe "Office document creation" do
       expect(page).to have_no_css(".nextcloud-office-destination")
 
       if mode == :markdown
-        expect(composer).to have_value(
-          %r{https://cloud\.example\.com/s/SyntheticToken\d+},
-        )
+        expect(composer).to have_value(%r{https://cloud\.example\.com/s/SyntheticToken\d+})
       else
-        expect(composer.rich_editor).to have_css(
-          'a[href^="https://cloud.example.com/s/"]',
-        )
+        expect(composer.rich_editor).to have_css('a[href^="https://cloud.example.com/s/"]')
       end
       try_until_success do
         raw = page.evaluate_script(<<~JS)
@@ -194,47 +184,14 @@ RSpec.describe "Office document creation" do
         expect(raw).not_to include("[upload.ods]")
       end
       expect(@office_files.keys.grep(/-upload\.ods\z/).size).to eq(1)
-      find(".toolbar-menu__options-trigger").click
-      find("button[data-name='nextcloud-office-upload-history']").click
-      expect(page).to have_css(
-        '.nextcloud-office-upload-history a[href^="https://cloud.example.com/s/"]',
-        text: "upload.ods",
-      )
-      if mode == :markdown
-        [[1440, 1000], [1024, 900], [768, 1024], [320, 800]].each do |width, height|
-          page.current_window.resize_to(width, height)
-          findings = page.evaluate_script(<<~JS)
-            (() => {
-              const modal = document.querySelector('.nextcloud-office-upload-history');
-              const body = modal.querySelector('.d-modal__body');
-              const r = body.getBoundingClientRect();
-              const items = [...body.querySelectorAll('a, button')].map(el => el.getBoundingClientRect());
-              const issues = [];
-              if (body.scrollWidth > body.clientWidth + 1) issues.push('horizontal overflow');
-              for (const item of items) {
-                if (item.left < r.left - 1 || item.right > r.right - 1) issues.push('clipped or missing right padding');
-              }
-              for (let i = 0; i < items.length; i++) for (let j = i + 1; j < items.length; j++) {
-                const a = items[i], b = items[j];
-                if (Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1) issues.push('overlap');
-              }
-              return issues;
-            })()
-          JS
-          expect(findings).to eq([]), "#{width}x#{height}: #{findings.join(", ")}"
-        end
-        page.current_window.resize_to(1440, 1000)
-      end
+      expect(page).to have_no_css(".nextcloud-office-pending-uploads")
+      expect(page).to have_no_css(".nextcloud-office-result-open")
     end
   end
 
   it "uses the standard site text override for the German overlay" do
     use_german(user)
-    TranslationOverride.upsert!(
-      "de",
-      "js.nextcloud_office.docx",
-      "Eigener Word-Titel",
-    )
+    TranslationOverride.upsert!("de", "js.nextcloud_office.docx", "Eigener Word-Titel")
     TranslationOverride.upsert!(
       "de",
       "js.nextcloud_office.public_link",
@@ -251,9 +208,7 @@ RSpec.describe "Office document creation" do
       text: "Eigener Word-Titel",
     )
     expect(page).to have_content("Eigener Hinweis der Administration")
-    expect(page).to have_no_content(
-      "Es entsteht ein öffentlicher Bearbeitungslink.",
-    )
+    expect(page).to have_no_content("Es entsteht ein öffentlicher Bearbeitungslink.")
   end
 
   it "creates a document in German with keyboard only" do
@@ -297,9 +252,7 @@ RSpec.describe "Office document creation" do
     find('.nextcloud-office-document input[name="file_name"]').send_keys(:enter)
 
     expect(page).to have_no_css(".nextcloud-office-document")
-    expect(composer).to have_value(
-      %r{(?:\A|\n\n)https://cloud\.example\.com/s/},
-    )
+    expect(composer).to have_value(%r{(?:\A|\n\n)https://cloud\.example\.com/s/})
     expect(@office_files.size).to eq(1)
   end
 
@@ -344,9 +297,7 @@ RSpec.describe "Office document creation" do
     find('.nextcloud-office-document button[type="submit"]').click
 
     expect(page).to have_no_css(".nextcloud-office-document")
-    expect(composer).to have_value(
-      %r{(?:\A|\n\n)https://cloud\.example\.com/s/},
-    )
+    expect(composer).to have_value(%r{(?:\A|\n\n)https://cloud\.example\.com/s/})
     expect(@office_files.size).to eq(1)
     expect(@office_shares.values.flatten.size).to eq(1)
   end
@@ -376,9 +327,7 @@ RSpec.describe "Office document creation" do
       )
       find('.nextcloud-office-document button[type="submit"]').click
       expect(page).to have_no_css(".nextcloud-office-document")
-      expect(composer).to have_value(
-        %r{(?:\A|\n\n)https://cloud\.example\.com/s/},
-      )
+      expect(composer).to have_value(%r{(?:\A|\n\n)https://cloud\.example\.com/s/})
       expect(@office_files.keys.grep(/-Prüfung Plan\.docx\z/).size).to eq(1)
     end
   end

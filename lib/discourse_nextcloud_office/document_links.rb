@@ -3,6 +3,7 @@
 module ::DiscourseNextcloudOffice
   class DocumentLinks
     PAGE_SIZE = 25
+    UUID_PREFIX = /\A[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}-/i
     PRIVATE_REFERENCE = %r{\A/nextcloud-office/draft-ref/([a-zA-Z0-9_-]{1,128})\z}
 
     def initialize(base_url:, guardian:)
@@ -41,9 +42,10 @@ module ::DiscourseNextcloudOffice
 
           reference_id = entry.fetch(:reference_id)
           if (group = groups[reference_id])
-            group.fetch(:posts)[entry.fetch(:post_id)] ||= with_category_badge(
+            group.fetch(:posts)[entry.fetch(:post_id)] ||= with_category_details(
               entry,
-              link.post.topic.category,
+              link,
+              rendered_by_post,
               badges,
             )
           elsif seen.add?(reference_id) && (!before || link.id < before)
@@ -52,7 +54,7 @@ module ::DiscourseNextcloudOffice
                 newest_link_id: link.id,
                 posts: {
                   entry.fetch(:post_id) =>
-                    with_category_badge(entry, link.post.topic.category, badges),
+                    with_category_details(entry, link, rendered_by_post, badges),
                 },
               }
             else
@@ -112,7 +114,8 @@ module ::DiscourseNextcloudOffice
         reference_id: reference_id,
         title:
           posts.find { |post| post[:link_label] }&.fetch(:link_label) ||
-            posts.first.fetch(:topic_title),
+            posts.find { |post| post[:preview_name] }&.fetch(:preview_name) ||
+            I18n.t("nextcloud_office.category_documents.filename_unavailable"),
         authors:
           posts.filter_map { |post| post[:author] }.uniq { |author| author.fetch(:username) },
         created_at: posts.pluck(:created_at).min,
@@ -124,13 +127,32 @@ module ::DiscourseNextcloudOffice
       }
     end
 
-    def with_category_badge(entry, category, badges)
+    def with_category_details(entry, link, rendered_by_post, badges)
+      category = link.post.topic.category
       badges[category.id] ||= CategoryBadgeSerializer.new(
         category,
         scope: @guardian,
         root: false,
       ).as_json
-      entry.merge(category: badges.fetch(category.id))
+      links = rendered_by_post.fetch(link.post_id).fetch(link.url)
+      entry.merge(
+        category: badges.fetch(category.id),
+        preview_name: preview_file_name(links, link.url),
+      )
+    end
+
+    def preview_file_name(links, url)
+      links.each do |link|
+        next unless link.matches?("aside.onebox.allowlistedgeneric")
+
+        heading = link.css(".onebox-body h3 a").find { |anchor| anchor["href"] == url }
+        next unless heading
+
+        name = heading.text.squish.sub(UUID_PREFIX, "")
+        next if name.match?(%r{[/\\]}) || name.match?(FileName::CONTROL_AND_DIRECTIONAL)
+        return name if OfficeFormat.supported?(File.extname(name).delete_prefix("."))
+      end
+      nil
     end
 
     def published_reference(link, rendered_by_post)

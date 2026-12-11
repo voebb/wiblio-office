@@ -119,6 +119,53 @@ RSpec.describe DiscourseNextcloudOffice::DocumentLinksController do
   end
 
   describe "#category_documents" do
+    it "uses distinct file names from unlabelled Office previews in the same post" do
+      sign_in(user)
+      other_share = "#{origin}/s/second-document"
+      cooked = <<~HTML
+        <aside class="onebox allowlistedgeneric" data-onebox-src="#{share}">
+          <header class="source"><a href="#{share}">Nextcloud</a></header>
+          <article class="onebox-body">
+            <h3><a href="#{share}">3bc69e6a-6fd3-4240-ba26-6e7bc900078d-Protokoll.docx</a></h3>
+          </article>
+        </aside>
+        <aside class="onebox allowlistedgeneric" data-onebox-src="#{other_share}">
+          <article class="onebox-body">
+            <h3><a href="#{other_share}">Finanzen.XLSX</a></h3>
+          </article>
+        </aside>
+      HTML
+      post =
+        Fabricate(
+          :post,
+          topic: topic,
+          user: user,
+          raw: "#{share}\n\n#{other_share}",
+          cooked: cooked,
+        )
+      TopicLink.extract_from(post)
+
+      get "/nextcloud-office/categories/#{category.id}/documents.json"
+
+      expect(response.status).to eq(200)
+      expect(response.parsed_body.fetch("documents").pluck("title")).to contain_exactly(
+        "Protokoll.docx",
+        "Finanzen.XLSX",
+      )
+    end
+
+    it "uses a filename placeholder for a bare share without a preview" do
+      sign_in(user)
+      linked_post(topic: topic, user: user, raw: share)
+
+      get "/nextcloud-office/categories/#{category.id}/documents.json"
+
+      expect(response.status).to eq(200)
+      expect(response.parsed_body.fetch("documents").sole.fetch("title")).to eq(
+        I18n.t("nextcloud_office.category_documents.filename_unavailable"),
+      )
+    end
+
     it "includes only visible descendants when requested and keeps their category badges" do
       sign_in(user)
       parent_post = linked_post(topic: topic, user: user, raw: "[In the parent](#{share})")

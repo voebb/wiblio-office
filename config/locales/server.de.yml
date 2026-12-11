@@ -9,6 +9,8 @@ de:
     nextcloud_office_private_draft_folder: "Optionaler Ordner auf der obersten Ebene für private Office-Entwürfe. Verwende einen eigenen Ordner in einem exklusiven Dienstkonto des Plugins ohne Freigaben oder Synchronisierungs-Clients."
     nextcloud_office_max_file_size_mb: "Größte Office-Datei, die das Plugin in Megabyte annimmt. Das wirksame Limit überschreitet nie die maximale Anhangsgröße der Instanz."
   nextcloud_office:
+    category_documents:
+      filename_unavailable: "Dateiname unbekannt"
     promotion:
       restore_edit_reason: "Office-Anhang aus Nextcloud zurückgeholt"
       edit_reason: "Office-Anhang nach Nextcloud überführt"

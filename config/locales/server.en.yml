@@ -9,6 +9,8 @@ en:
     nextcloud_office_private_draft_folder: "Optional top-level folder for private Office drafts. Use a folder dedicated to this plugin in an exclusive service account. It must not be shared or synced with other clients."
     nextcloud_office_max_file_size_mb: "Largest Office file the plugin accepts in megabytes. The effective limit never exceeds the site's maximum attachment size."
   nextcloud_office:
+    category_documents:
+      filename_unavailable: "Filename unavailable"
     promotion:
       restore_edit_reason: "Office attachment returned from Nextcloud"
       edit_reason: "Office attachment moved to Nextcloud"

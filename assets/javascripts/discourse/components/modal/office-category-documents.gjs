@@ -1,6 +1,5 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import { ajax } from "discourse/lib/ajax";
@@ -91,37 +90,16 @@ export default class OfficeCategoryDocuments extends Component {
                 </th>
               </tr>
             </thead>
-            <tbody>
-              {{#each this.documents key="reference_id" as |document|}}
+            {{#each this.documents key="reference_id" as |document|}}
+              <tbody class="office-category-documents__document">
                 <tr class="d-table__row">
                   <td class="d-table__cell --overview">
-                    {{dIcon "far-file-lines"}}
-                    {{document.title}}
-                    <ul class="office-category-documents__sources">
-                      {{#each document.posts key="post_id" as |source|}}
-                        <li>
-                          <a
-                            href={{source.post_url}}
-                            {{on "click" this.followPost}}
-                          >
-                            {{#if (isReply source)}}
-                              {{i18n
-                                "nextcloud_office.category_documents.reply"
-                                topic=source.topic_title
-                                number=source.post_number
-                              }}
-                            {{else}}
-                              {{source.topic_title}}
-                            {{/if}}
-                          </a>
-                          {{dCategoryBadge
-                            source.category
-                            hideParent=true
-                            previewColor=true
-                          }}
-                        </li>
-                      {{/each}}
-                    </ul>
+                    <span class="d-table__value-wrapper">
+                      {{dIcon "far-file-lines"}}
+                      <span class="office-category-documents__name">
+                        {{document.title}}
+                      </span>
+                    </span>
                   </td>
                   <td class="d-table__cell --detail">
                     <span class="d-table__mobile-label">
@@ -148,8 +126,40 @@ export default class OfficeCategoryDocuments extends Component {
                     {{dFormatDate document.activity_at format="tiny"}}
                   </td>
                 </tr>
-              {{/each}}
-            </tbody>
+                <tr class="d-table__row">
+                  <td
+                    class="d-table__cell office-category-documents__source-cell"
+                    colspan="4"
+                  >
+                    <ul class="office-category-documents__sources">
+                      {{#each document.posts key="post_id" as |source|}}
+                        <li>
+                          <a
+                            href={{source.post_url}}
+                            {{on "click" this.followPost}}
+                          >
+                            {{#if (isReply source)}}
+                              {{i18n
+                                "nextcloud_office.category_documents.reply"
+                                topic=source.topic_title
+                                number=source.post_number
+                              }}
+                            {{else}}
+                              {{source.topic_title}}
+                            {{/if}}
+                          </a>
+                          {{dCategoryBadge
+                            source.category
+                            hideParent=true
+                            previewColor=true
+                          }}
+                        </li>
+                      {{/each}}
+                    </ul>
+                  </td>
+                </tr>
+              </tbody>
+            {{/each}}
           </table>
         {{/if}}
 

@@ -1,3 +1,5 @@
+@use "lib/viewport";
+
 .navigation-controls:has(> .office-category-documents-button)
   > .category-notifications-tracking {
   // Keep the notification control after the topic button when the theme reorders it.
@@ -7,6 +9,40 @@
 .office-category-documents {
   .d-modal__container {
     width: min(38em, 100%);
+
+    @include viewport.from(md) {
+      --modal-max-width: min(50em, calc(100% - var(--space-8)));
+      width: var(--modal-max-width);
+    }
+  }
+
+  &__document {
+    @include viewport.from(md) {
+      &:not(:first-of-type) {
+        border-block-start: 0;
+      }
+    }
+
+    @include viewport.until(md) {
+      display: block;
+      margin-block-end: var(--space-3);
+      border: 1px solid var(--content-border-color);
+
+      .d-table__row {
+        margin: 0;
+        padding: 0;
+        border: 0;
+      }
+    }
+  }
+
+  &__name {
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+
+  &__source-cell {
+    background-color: var(--primary-very-low);
   }
 
   &__sources,

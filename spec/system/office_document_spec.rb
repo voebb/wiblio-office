@@ -18,7 +18,7 @@ RSpec.describe "Office document creation" do
 
   def use_german(user)
     SiteSetting.default_locale = "de"
-    SiteSetting.allow_user_locale = true
+    SiteSetting.allow_user_locale = true if SiteSetting.respond_to?(:allow_user_locale=)
     user.update!(locale: "de")
   end
 

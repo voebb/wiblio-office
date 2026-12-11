@@ -76,6 +76,17 @@
 }
 
 .office-profile-files-button {
+  margin-block-start: var(--space-3);
+
+  + .user-content {
+    margin-block-start: var(--space-4);
+  }
+}
+
+.office-profile-files-back {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
   margin-block-end: var(--space-3);
 }
 

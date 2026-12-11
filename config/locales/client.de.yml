@@ -4,6 +4,7 @@ de:
       title: "Office-Dokument erstellen"
       personal_documents:
         title: "Dateien"
+        back_to_topics: "Zurück zu Themen"
         empty: "Du hast noch keine Office-Dateien in sichtbaren Beiträgen geteilt."
       category_documents:
         title: "Dokumente in dieser Auswahl"

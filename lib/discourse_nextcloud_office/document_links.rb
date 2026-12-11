@@ -24,15 +24,16 @@ module ::DiscourseNextcloudOffice
       }
     end
 
-    def category_documents(category:, before:)
+    def category_documents(category:, before:, include_subcategories:)
       groups = {}
       seen = Set.new
+      badges = {}
       next_before = nil
 
-      publication_links(category: category).find_in_batches(
-        batch_size: 100,
-        order: :desc,
-      ) do |links|
+      publication_links(
+        category: category,
+        include_subcategories: include_subcategories,
+      ).find_in_batches(batch_size: 100, order: :desc) do |links|
         rendered_by_post = {}
         links.each do |link|
           entry = published_reference(link, rendered_by_post)
@@ -40,13 +41,18 @@ module ::DiscourseNextcloudOffice
 
           reference_id = entry.fetch(:reference_id)
           if (group = groups[reference_id])
-            group.fetch(:posts)[entry.fetch(:post_id)] ||= entry
+            group.fetch(:posts)[entry.fetch(:post_id)] ||= with_category_badge(
+              entry,
+              link.post.topic.category,
+              badges,
+            )
           elsif seen.add?(reference_id) && (!before || link.id < before)
             if groups.size < PAGE_SIZE
               groups[reference_id] = {
                 newest_link_id: link.id,
                 posts: {
-                  entry.fetch(:post_id) => entry,
+                  entry.fetch(:post_id) =>
+                    with_category_badge(entry, link.post.topic.category, badges),
                 },
               }
             else
@@ -76,9 +82,20 @@ module ::DiscourseNextcloudOffice
 
     private
 
-    def publication_links(author: nil, category: nil)
+    def publication_links(author: nil, category: nil, include_subcategories: false)
       topics = Topic.listable_topics.visible.secured(@guardian).where.missing(:shared_draft)
-      topics = topics.where(category_id: category.id) if category
+      if include_subcategories
+        topics = topics.where(category_id: Category.subcategory_ids(category.id))
+        unless SiteSetting.show_category_definitions_in_topic_lists
+          topics =
+            topics.joins(:category).where(
+              "categories.topic_id IS DISTINCT FROM topics.id OR topics.category_id = ?",
+              category.id,
+            )
+        end
+      elsif category
+        topics = topics.where(category_id: category.id)
+      end
 
       posts =
         Post.where(topic_id: topics.select(:id), post_type: Post.types[:regular], hidden: false)
@@ -103,8 +120,17 @@ module ::DiscourseNextcloudOffice
         posts:
           posts
             .sort_by { |post| [post.fetch(:created_at), post.fetch(:post_id)] }
-            .map { |post| post.slice(:post_id, :post_number, :post_url, :topic_title) },
+            .map { |post| post.slice(:post_id, :post_number, :post_url, :topic_title, :category) },
       }
+    end
+
+    def with_category_badge(entry, category, badges)
+      badges[category.id] ||= CategoryBadgeSerializer.new(
+        category,
+        scope: @guardian,
+        root: false,
+      ).as_json
+      entry.merge(category: badges.fetch(category.id))
     end
 
     def published_reference(link, rendered_by_post)

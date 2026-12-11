@@ -23,6 +23,13 @@
     list-style: none;
     font-size: var(--font-down-1);
     overflow-wrap: anywhere;
+
+    li {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: var(--space-1);
+    }
   }
 }
 

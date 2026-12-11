@@ -119,6 +119,40 @@ RSpec.describe DiscourseNextcloudOffice::DocumentLinksController do
   end
 
   describe "#category_documents" do
+    it "includes only visible descendants when requested and keeps their category badges" do
+      sign_in(user)
+      parent_post = linked_post(topic: topic, user: user, raw: "[In the parent](#{share})")
+      child = Fabricate(:category, parent_category: category)
+      child_topic = Fabricate(:topic, category: child)
+      child_post =
+        linked_post(topic: child_topic, user: other_user, raw: "[In a subcategory](#{share})")
+      private_child =
+        Fabricate(:private_category, parent_category: category, group: Fabricate(:group))
+      private_topic = Fabricate(:topic, category: private_child)
+      linked_post(
+        topic: private_topic,
+        user: other_user,
+        raw: "[In a restricted subcategory](#{share})",
+      )
+      endpoint = "/nextcloud-office/categories/#{category.id}/documents.json"
+
+      get endpoint, params: { include_subcategories: "true" }
+
+      expect(response.status).to eq(200)
+      sources = response.parsed_body.fetch("documents").sole.fetch("posts")
+      expect(sources.pluck("post_id")).to contain_exactly(parent_post.id, child_post.id)
+      expect(sources.pluck("category").pluck("id", "name")).to contain_exactly(
+        [category.id, category.name],
+        [child.id, child.name],
+      )
+
+      get endpoint, params: { include_subcategories: "false" }
+
+      expect(response.parsed_body.fetch("documents").sole.fetch("posts").pluck("post_id")).to eq(
+        [parent_post.id],
+      )
+    end
+
     it "returns visible replies in that category and identifies alternate URLs to the same share" do
       sign_in(user)
       direct = "#{origin}/index.php/apps/richdocuments/public?shareToken=example-share"

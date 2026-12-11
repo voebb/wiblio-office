@@ -18,6 +18,7 @@ module ::DiscourseNextcloudOffice
                document_links.category_documents(
                  category: visible_category,
                  before: page_position(:before),
+                 include_subcategories: params[:include_subcategories] == "true",
                )
     end
 

@@ -4,7 +4,14 @@
 
 Das Plugin SHALL angemeldeten Personen einen Dokument-Button in der
 Kategorienavigation anbieten. Der Dialog SHALL ausschließlich sichtbare
-Fundstellen aus der gewählten Kategorie anzeigen.
+Fundstellen aus der gewählten Kategorie und den gegebenenfalls eingeblendeten
+Unterkategorien anzeigen.
+
+#### Scenario: Die Person wechselt den Unterkategorienfilter
+
+- **WHEN** die Person die Unterkategorien in der Themenliste ein- oder ausblendet und den Dialog öffnet
+- **THEN** folgt die Dokumentauswahl demselben Filter und jeder Beitragslink
+  zeigt die Kategorie der sichtbaren Fundstelle
 
 #### Scenario: Dieselbe Freigabe wurde in mehreren Beiträgen geteilt
 

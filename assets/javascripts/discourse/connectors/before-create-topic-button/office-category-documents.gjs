@@ -7,6 +7,7 @@ import OfficeCategoryDocuments from "../../components/modal/office-category-docu
 export default class OfficeCategoryDocumentsButton extends Component {
   @service currentUser;
   @service modal;
+  @service router;
   @service siteSettings;
 
   get showButton() {
@@ -20,7 +21,11 @@ export default class OfficeCategoryDocumentsButton extends Component {
   @action
   open() {
     return this.modal.show(OfficeCategoryDocuments, {
-      model: { categoryId: this.args.outletArgs.category.id },
+      model: {
+        categoryId: this.args.outletArgs.category.id,
+        includeSubcategories:
+          !this.router.currentRoute?.attributes?.noSubcategories,
+      },
     });
   }
 

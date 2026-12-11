@@ -3,13 +3,13 @@ de:
     nextcloud_office:
       title: "Office-Dokument erstellen"
       category_documents:
-        title: "Dokumente in dieser Kategorie"
+        title: "Dokumente in dieser Auswahl"
         name: "Name"
         author: "Geteilt von"
         created: "Erstellt"
         activity: "Aktivität im Forum"
         reply: "%{topic} · #%{number}"
-        empty: "In dieser Kategorie wurden noch keine Office-Dokumente geteilt."
+        empty: "In dieser Auswahl wurden noch keine Office-Dokumente geteilt."
         failed: "Die Dokumente konnten nicht geladen werden."
         retry: "Erneut versuchen"
         more: "Weitere laden"

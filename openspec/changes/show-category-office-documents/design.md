@@ -24,6 +24,10 @@ beschreibt die verwendete Übergabe per `@outletArgs`.
   sichtbaren Linkreferenz einer Freigabe. Die sichtbaren Links der Kategorie
   werden dafür in begrenzten Datenbank-Batches ausgewertet. Der bestehende
   Endpunkt `document-links.json` liefert weiterhin einzelne Fundstellen.
+- Der Dialog „Dokumente in dieser Auswahl“ liest `noSubcategories` aus dem
+  aktuellen Routenmodell. Mit `include_subcategories=true` erweitert der
+  Endpunkt die Abfrage wie Discourse um lesbare Unterkategorien. Die
+  Beitragsliste enthält die Standard-Kategorie-Badges der Fundstellen.
 - „Erstellt“ ist das älteste Erstellungsdatum der sichtbaren Beiträge zu
   dieser Freigabe. „Aktivität im Forum“ ist die jüngste Erstellung oder
   Revision dieser Beiträge. Die OCS-Freigabe-API liefert kein dokumentiertes

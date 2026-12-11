@@ -8,6 +8,7 @@ import { shortDate } from "discourse/lib/formatter";
 import DButton from "discourse/ui-kit/d-button";
 import DModal from "discourse/ui-kit/d-modal";
 import dAvatar from "discourse/ui-kit/helpers/d-avatar";
+import dCategoryBadge from "discourse/ui-kit/helpers/d-category-badge";
 import dFormatDate from "discourse/ui-kit/helpers/d-format-date";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import dLoadingSpinner from "discourse/ui-kit/helpers/d-loading-spinner";
@@ -35,7 +36,12 @@ export default class OfficeCategoryDocuments extends Component {
     try {
       const { documents, next_before } = await ajax(
         `/nextcloud-office/categories/${this.args.model.categoryId}/documents.json`,
-        { data: this.nextBefore ? { before: this.nextBefore } : {} }
+        {
+          data: {
+            include_subcategories: this.args.model.includeSubcategories,
+            ...(this.nextBefore ? { before: this.nextBefore } : {}),
+          },
+        }
       );
       this.documents = [...this.documents, ...documents];
       this.nextBefore = next_before;
@@ -108,6 +114,11 @@ export default class OfficeCategoryDocuments extends Component {
                               {{source.topic_title}}
                             {{/if}}
                           </a>
+                          {{dCategoryBadge
+                            source.category
+                            hideParent=true
+                            previewColor=true
+                          }}
                         </li>
                       {{/each}}
                     </ul>

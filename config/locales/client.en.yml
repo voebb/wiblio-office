@@ -3,13 +3,13 @@ en:
     nextcloud_office:
       title: "Create an Office document"
       category_documents:
-        title: "Documents in this category"
+        title: "Documents in this selection"
         name: "Name"
         author: "Shared by"
         created: "Created"
         activity: "Forum activity"
         reply: "%{topic} · #%{number}"
-        empty: "No Office documents have been shared in this category yet."
+        empty: "No Office documents have been shared in this selection yet."
         failed: "The documents could not be loaded."
         retry: "Try again"
         more: "Load more"

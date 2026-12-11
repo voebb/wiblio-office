@@ -3,11 +3,11 @@ de:
     nextcloud_office:
       title: "Office-Dokument erstellen"
       personal_documents:
-        title: "Dateien"
+        title: "Gemeinsame Dateien"
         back_to_topics: "Zurück zu Themen"
         empty: "Du hast noch keine Office-Dateien in sichtbaren Beiträgen geteilt."
       category_documents:
-        title: "Dokumente in dieser Auswahl"
+        title: "Gemeinsame Dateien"
         name: "Name"
         author: "Geteilt von"
         created: "Erstellt"

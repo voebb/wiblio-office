@@ -16,13 +16,19 @@
     }
   }
 
-  &__document {
-    @include viewport.from(md) {
-      &:not(:first-of-type) {
-        border-block-start: 0;
-      }
+  @include viewport.from(md) {
+    .d-table {
+      border-collapse: separate;
+      border-spacing: 0;
     }
 
+    .d-table__header-cell,
+    &__document:not(:last-of-type) &__source-cell {
+      border-block-end: 1px solid var(--table-border-color);
+    }
+  }
+
+  &__document {
     @include viewport.until(md) {
       display: block;
       margin-block-end: var(--space-3);

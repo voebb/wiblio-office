@@ -122,7 +122,7 @@ copy’s link.
 | A finished file could not be inserted into the original draft | Open the file or copy its link from the completion notice. The notice stays available until you dismiss it. |
 | An upload is waiting for a choice or can be retried | Reopen the original draft and use the pending Office upload action below the editor. Retry with the same transfer details and password, if one was used. |
 | A private Office file is part of the current draft | Use the draft actions below the editor to share it before posting or confirm its deletion. |
-| An Office link was published in a forum post | Open **Files** in your profile activity to find the share and its source posts. |
+| A Nextcloud link or supported attachment was published in a forum post | Open **Shared files** in profile activity to find the file and its source posts. |
 
 Pending uploads and completion notices use the current browser session. An
 upload can be retried while the original attachment can still be matched and
@@ -189,6 +189,18 @@ the content of that post and the user's permissions.
    On matching Office cards, the plugin hides its storage UUID prefix from the
    displayed filename. Optional source and description text overrides affect
    only the card's display. The underlying URL and post source are unchanged.
+
+### Find files shared in forum posts
+
+- In a category, select the **Shared files** icon beside **New Topic**. The
+  list follows the current category and subcategory selection.
+- In your profile, choose **Shared files** above the topic list under
+  **Activity → Topics**. The profile area of the user menu has the same
+  entry above **Drafts**. It shows files you shared in visible posts.
+- **Open** beside a Nextcloud filename opens that share in a new tab.
+  Discourse checks your access to the source before forwarding to Nextcloud.
+- Forum attachments in DOCX, XLSX, PPTX and PDF format show an upload icon.
+  Use the source post link below the filename to open its attachment.
 
 ## 7. Roles and permissions
 

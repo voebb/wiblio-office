@@ -54,7 +54,7 @@ all versions or hosting platforms.
 | --- | --- |
 | Theme component did not follow the Discourse template; a rework was needed | The Office integration now uses the official [Discourse plugin skeleton](https://github.com/discourse/discourse-plugin-skeleton) conventions, including `plugin.rb`, native routes, `config/settings.yml`, locale files, test paths and shared CI. It replaces the former theme/PHP/browser-key route. [Upstream source register](../development/upstream-sources.md) records the skeleton and Core comparisons. See the legacy remnants below. |
 | Glimmer component was not in a `.gjs` file | All active Office modals and post-action components are `.gjs` with colocated templates and explicit imports. The latest-result modal uses a template-only component. The UI uses the native modal service, `DModal`, `DButton` and FormKit rather than constructing HTML strings. |
-| Large CSS file and `!important` overrides | The [42-line Office stylesheet](../../assets/stylesheets/common/nextcloud-office.scss) is registered by the plugin, scoped to Office dialogs and has no `!important`. It uses Discourse palette, type and spacing variables, a bounded modal width and wrapping form actions. Some selectors still depend on Core modal/FormKit class names; check these on Core upgrades. |
+| Large CSS file and `!important` overrides | The [Office stylesheet](../../assets/stylesheets/common/nextcloud-office.scss) scopes its rules to Office dialogs, lists and Composer actions. It uses Discourse palette, type and spacing variables. The [public share branding](../development/nextcloud-branding/README.md) runs in Nextcloud and styles its opening screens. |
 | `pauseNotificationsValue` ignored the user's input | There is no notification-pause feature or `pauseNotificationsValue` in this plugin. The analogous review criterion is that the current forms use the values submitted by FormKit. File name, password, destination, attachment occurrence and link selection travel from the respective submit handler to server validation. **Keep in the forum** returns without a transfer. The server rejects an unexpected destination or file type and checks that the share's returned password marker matches the requested protection. |
 | Changes were hard to read; too many comments, in German | Runtime responsibilities are separated into components, services, policy, payloads, transports and models. Code and inline comments are in English by convention; user-facing English and German strings live in locale files. Comments should explain a non-obvious constraint or trade-off, not narrate a method. The project's [Discourse standards](../development/discourse-standards.md) and [frontend conventions](../../vendor/discourse-skills/skills/discourse-frontend-conventions/SKILL.md) describe expectations for private members, grouping, template attribute order and comments. These are review conventions, not a claim of an exhaustive style audit. |
 | Broken right padding in the Foundation theme | Chromium system tests select Foundation and measure actual element bounds at `1440×1000`, `1024×900`, `768×1024` and `320×800`. The template, published-attachment and import forms include explicit right-padding checks. The suite also checks overflow and visible controls in the destination and history flows. The history geometry test opens it through the service; it does not prove toolbar discoverability there. |
@@ -310,6 +310,19 @@ validation, the runtime package and the plugin asset build passed. The
 first wrapper run reached its time limit during backend RSpec; the three
 suites were then completed separately. See the
 [verification history](../development/verification.md) for the scope.
+
+**Wiblio Dev review on 12 December 2026.** The isolated VM runs used the
+active Discourse Core revision `3b41cb1b3c1e8701bc9cb152a8112a02a86b1513`.
+All **301 backend examples** and **12 Chromium system examples** for the
+Composer and attachment import passed. The import dialog test includes
+320 CSS pixels and exercises opening the dialog, importing the shared
+version and finding the new forum attachment. Nextcloud responses in
+these suites are stubbed.
+
+Wiblio Dev browser checks also covered the Shared files modal and profile
+list, including the existing forum PDF. Separate checks on the live
+Nextcloud test instance covered the password form and the branded opening
+screens for an unprotected Office share at desktop and mobile widths.
 
 **GitHub CI.** The [repository workflow](../../.github/workflows/discourse-plugin.yml)
 calls Discourse's official reusable `discourse-plugin.yml@v1` for pull

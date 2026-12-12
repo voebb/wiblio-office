@@ -6,6 +6,12 @@ und den Office-Ladebildschirm. Die öffentlichen Office-Freigaben folgen den
 vorhandenen Nextcloud-Abläufen. Die normale Kontoanmeldung und die eigentliche
 Dokumentansicht verwenden ihre Nextcloud-Oberfläche.
 
+Bei öffentlichen DOCX-, XLSX-, PPTX-, ODT-, ODS- und ODP-Freigaben wird
+das Logo bereits beim Aufbau des Office-Viewers gezeigt. Die Startansicht
+verschwindet, sobald der Viewer die Darstellung übernimmt. Nach spätestens
+acht Sekunden steht die ursprüngliche Nextcloud-Freigabeseite frei, falls
+der Office-Viewer ausbleibt.
+
 ## Einrichten
 
 Auf Nextcloud die App **Custom CSS** (`theming_customcss`) aktivieren.

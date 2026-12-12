@@ -178,14 +178,17 @@ Kategorie. Nextcloud und Collabora liefen auf der Testinstanz.
 | --- | --- | --- |
 | DOCX im Rich-Text-Composer erstellen und teilen | Privater Entwurf in Nextcloud; veröffentlichter Beitrag enthält Freigabelink und ursprünglichen Begleittext | grün |
 | Freigabelink ohne Passwort öffnen | Aus dem Forumsbeitrag über Gastdialog in den Collabora-Editor | grün |
-| Text im Gasteditor ändern und speichern | Collabora bestätigte den Speicherbefehl. Der Rundgang übernahm den Tastaturfokus; der Prüftext fehlte anschließend in `word/document.xml` per WebDAV. | offen |
-| DOCX aus Nextcloud als Forumsanhang importieren | Beitragsaktion ersetzte den Freigabelink durch den Anhang. Der Browserdownload hatte denselben SHA-256-Wert wie die vorhandene WebDAV-Datei. Begleittext und Nextcloud-Freigabe blieben erhalten. | grün |
+| Text im Gasteditor ändern und speichern | Gast-Rundgang geschlossen, Prüftext eingegeben und gespeichert. Collabora bestätigte das Speichern. Der Prüftext stand in `word/document.xml` der per WebDAV geladenen Datei. | grün |
+| Bearbeitete DOCX als Forumsanhang importieren | Beitragsaktion ersetzte den Freigabelink durch den Anhang. Browserdownload und WebDAV-Datei hatten denselben SHA-256-Wert. Der Prüftext war im Anhang enthalten. Begleittext und Nextcloud-Freigabe blieben erhalten. | grün |
+
+Der Gast-Rundgang kann den Tastaturfokus nach dem Start des Editors übernehmen.
+Im ersten Lauf bestätigte Collabora das Speichern, obwohl die Eingabe den Editor
+noch nicht erreicht hatte. Der Folgelauf wartete auf den Rundgang, schloss ihn
+und prüfte erst danach die Eingabe und den Dateiinhalt.
 
 ## Nicht abgedeckt
 
 - Upload einer lokalen Datei nach Nextcloud im echten Forum.
-- Durchgängiger Nachweis von einer im aktuellen Collabora-Gasteditor
-  eingegebenen Änderung bis zum importierten Forumsanhang.
 - Reale Mobilgerät-Ansicht (nur lokale Geometrie bei 320 px).
 - Passwort-Eingabe im Browser (nur Weiterleitung zur Nextcloud-Anmeldung geprüft).
 - Reale Share-Passwortrichtlinien und automatische Rechte-Erweiterungen

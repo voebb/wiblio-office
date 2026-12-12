@@ -334,13 +334,12 @@ move. GitHub returned no workflow runs on 27 November 2026, so hosted
 execution, annotations and a passing CI result remain unverified.
 
 **Integration evidence and limits.** The 12 December Wiblio Dev browser run
-used a synthetic regular account in a private category. It verified DOCX draft
-creation in the Composer, opening the published share in Collabora and importing
-the existing Nextcloud version as a Discourse attachment. The browser download
-matched the WebDAV source by SHA-256. The post kept its surrounding text and the
-Nextcloud share stayed active. Collabora acknowledged the save, but its guest
-onboarding took keyboard focus and the typed marker was absent from the source
-DOCX. The current edit-to-import path still needs a persistence check.
+used a synthetic regular account in a private category. It created a DOCX draft
+in the Composer, opened the published share in Collabora, saved a text edit and
+imported the edited version as a Discourse attachment. The follow-up run closed
+the guest onboarding before typing. The saved text was present in the WebDAV
+source and the imported DOCX. The browser download matched the WebDAV source by
+SHA-256. The post kept its surrounding text and the Nextcloud share stayed active.
 Password entry end to end, real mobile devices, assistive technology and
 production proxy/log behavior remain outside the verified scope. The
 [acceptance matrix](../development/acceptance-matrix.md) records current and

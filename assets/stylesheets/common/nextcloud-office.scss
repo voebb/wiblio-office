@@ -26,6 +26,16 @@
     &__document:not(:last-of-type) &__source-cell {
       border-block-end: 1px solid var(--table-border-color);
     }
+
+    .d-table__header-cell.--detail,
+    .d-table__cell.--detail {
+      text-align: center;
+      vertical-align: middle;
+    }
+
+    &__avatars {
+      justify-content: center;
+    }
   }
 
   &__document {
@@ -53,7 +63,11 @@
   }
 
   &__open {
+    display: inline-flex;
     flex: none;
+    align-items: center;
+    gap: var(--space-1);
+    font-size: var(--font-down-1);
     white-space: nowrap;
   }
 

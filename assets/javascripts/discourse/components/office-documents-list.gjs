@@ -76,14 +76,14 @@ export default class OfficeDocumentsList extends Component {
                 {{i18n "nextcloud_office.category_documents.name"}}
               </th>
               {{#if @showSharer}}
-                <th class="d-table__header-cell" scope="col">
+                <th class="d-table__header-cell --detail" scope="col">
                   {{i18n "nextcloud_office.category_documents.author"}}
                 </th>
               {{/if}}
-              <th class="d-table__header-cell" scope="col">
+              <th class="d-table__header-cell --detail" scope="col">
                 {{i18n "nextcloud_office.category_documents.created"}}
               </th>
-              <th class="d-table__header-cell" scope="col">
+              <th class="d-table__header-cell --detail" scope="col">
                 {{i18n "nextcloud_office.category_documents.activity"}}
               </th>
             </tr>
@@ -101,7 +101,7 @@ export default class OfficeDocumentsList extends Component {
                     </span>
                     {{#if document.open_path}}
                       <a
-                        class="btn btn-default btn-small office-category-documents__open"
+                        class="office-category-documents__open"
                         href={{document.open_path}}
                         rel="noopener noreferrer"
                         target="_blank"

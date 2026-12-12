@@ -181,15 +181,21 @@ Kategorie. Nextcloud und Collabora liefen auf der Testinstanz.
 | Text im Gasteditor ändern und speichern | Gast-Rundgang geschlossen, Prüftext eingegeben und gespeichert. Collabora bestätigte das Speichern. Der Prüftext stand in `word/document.xml` der per WebDAV geladenen Datei. | grün |
 | Bearbeitete DOCX als Forumsanhang importieren | Beitragsaktion ersetzte den Freigabelink durch den Anhang. Browserdownload und WebDAV-Datei hatten denselben SHA-256-Wert. Der Prüftext war im Anhang enthalten. Begleittext und Nextcloud-Freigabe blieben erhalten. | grün |
 | Vorhandene DOCX aus dem Composer nach Nextcloud kopieren | Zwei synthetische DOCX im selben Beitrag. Der erste Upload blieb als Forumsanhang erhalten. Für den zweiten ersetzte der Composer nur den gewählten Anhang durch den Freigabelink. WebDAV-Kopie und Freigabe-Download entsprachen dem Original bytegenau. Der Begleittext blieb erhalten. | grün |
+| Vorhandene XLSX und PPTX nach Nextcloud kopieren | Zwei synthetische Dateien im selben Beitrag. Der Composer setzte je Datei einen eigenen Freigabelink und erhielt den Begleittext. Original, WebDAV-Kopie und Freigabe-Download hatten je Datei denselben SHA-256-Wert. | grün |
+| Vorhandene ODT, ODS und ODP nach Nextcloud kopieren | Nach Erweiterung von `authorized_extensions` auf Wiblio Dev für alle drei Dateien je einen Freigabelink veröffentlicht. Original, WebDAV-Kopie und Freigabe-Download stimmten je Datei bytegenau überein. | grün |
 
 Der Gast-Rundgang kann den Tastaturfokus nach dem Start des Editors übernehmen.
 Im ersten Lauf bestätigte Collabora das Speichern, obwohl die Eingabe den Editor
 noch nicht erreicht hatte. Der Folgelauf wartete auf den Rundgang, schloss ihn
 und prüfte erst danach die Eingabe und den Dateiinhalt.
 
+Vor der Einstellungskorrektur wies der Composer ODT, ODS und ODP mit dem
+Hinweis auf erlaubte Dateitypen ab. Dabei entstanden keine Uploads oder
+Nextcloud-Vorgänge. Die Dev-Freigabeliste enthält jetzt DOCX, XLSX, PPTX, ODT,
+ODS und ODP zusätzlich zu den bisherigen übrigen Dateitypen.
+
 ## Nicht abgedeckt
 
-- Browser-Upload nach Nextcloud für XLSX, PPTX und OpenDocument im echten Forum.
 - Reale Mobilgerät-Ansicht (nur lokale Geometrie bei 320 px).
 - Passwort-Eingabe im Browser (nur Weiterleitung zur Nextcloud-Anmeldung geprüft).
 - Reale Share-Passwortrichtlinien und automatische Rechte-Erweiterungen

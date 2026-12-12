@@ -14,6 +14,16 @@ register_asset "stylesheets/common/nextcloud-office.scss"
 # Never let request/parameter logging capture Office credentials or share
 # passwords, even if a future parameter name does not match Rails' defaults.
 Rails.application.config.filter_parameters += %i[nextcloud_office_app_password share_password]
+Rails.application.config.filter_parameters << proc do |_key, value|
+  next unless value.is_a?(String) && value.include?("https")
+
+  decoded = URI::DEFAULT_PARSER.unescape(value)
+  next unless decoded.valid_encoding? && decoded.include?("https://")
+
+  if DiscourseNextcloudOffice::OfficeUrl.candidates(decoded, SiteSetting.nextcloud_office_base_url).any?
+    value.replace(ActiveSupport::ParameterFilter::FILTERED)
+  end
+end
 
 module ::DiscourseNextcloudOffice
   PLUGIN_NAME = "discourse-nextcloud-office"

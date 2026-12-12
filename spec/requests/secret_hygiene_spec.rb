@@ -102,6 +102,22 @@ RSpec.describe "Nextcloud Office secret hygiene" do
     )
   end
 
+  it "filters configured Nextcloud share links in post parameters and preview request paths" do
+    url = "https://cloud.example.com/s/SyntheticOfficeToken"
+    other_origin = "https://other.example.com/s/SyntheticOtherToken"
+    filters = Rails.application.config.filter_parameters
+    parameter_filter = ActiveSupport::ParameterFilter.new(filters)
+    escaped_url = URI.encode_www_form(url: url)
+    request = ActionDispatch::Request.new(Rack::MockRequest.env_for("/onebox?#{escaped_url}"))
+    request.set_header("action_dispatch.parameter_filter", filters)
+
+    expect(parameter_filter.filter("raw" => "Office file\n\n#{url}", "url" => other_origin)).to eq(
+      "raw" => "[FILTERED]",
+      "url" => other_origin,
+    )
+    expect(request.filtered_path).to eq("/onebox?url=[FILTERED]")
+  end
+
   it "keeps an invalid share password out of responses and logs" do
     logger =
       track_log_messages do

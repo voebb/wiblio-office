@@ -31,7 +31,7 @@ export default class OfficeProfileFilesButton extends Component {
         @route="userActivity.officeFiles"
       >
         {{dIcon "far-file-lines"}}
-        <span>{{i18n "nextcloud_office.personal_documents.title"}}</span>
+        <span>{{i18n "nextcloud_office.personal_documents.navigation_label"}}</span>
       </LinkTo>
     {{/if}}
   </template>

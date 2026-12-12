@@ -4,6 +4,7 @@ de:
       title: "Office-Dokument erstellen"
       personal_documents:
         title: "Gemeinsame Dateien"
+        navigation_label: "Erstellte Dateien"
         back_to_topics: "Zurück zu Themen"
         empty: "Du hast noch keine Office-Dateien in sichtbaren Beiträgen geteilt."
       category_documents:

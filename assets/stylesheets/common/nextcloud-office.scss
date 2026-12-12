@@ -76,7 +76,10 @@
 }
 
 .office-profile-files-button {
+  display: flex;
+  inline-size: fit-content;
   margin-block-start: var(--space-3);
+  margin-inline-start: auto;
 
   + .user-content {
     margin-block-start: var(--space-4);

@@ -168,9 +168,24 @@ versionierte Probes.
 | Einzeldatei-Isolation | `probe-office-isolation.py`: zwei Geschwisterdateien; kein Leak über Pfadmanipulation, Token-Tausch (404) oder öffentliches DAV (401) | grün |
 | Sechs Uploadformate (Backend) | `office-poc-six-formats.rb`: DOCX/XLSX/PPTX/ODT/ODS/ODP je Direktlink, Replay identisch, Dateien byte-identisch per WebDAV | grün |
 
+## Wiblio Dev am 12. Dezember 2026
+
+Geprüfter Build `20261212T192513172774Z-159270394da8`. Ein reguläres
+synthetisches Testkonto arbeitete im Chromium-Browser in einer privaten
+Kategorie. Nextcloud und Collabora liefen auf der Testinstanz.
+
+| Szenario | Nachweis | Status |
+| --- | --- | --- |
+| DOCX im Rich-Text-Composer erstellen und teilen | Privater Entwurf in Nextcloud; veröffentlichter Beitrag enthält Freigabelink und ursprünglichen Begleittext | grün |
+| Freigabelink ohne Passwort öffnen | Aus dem Forumsbeitrag über Gastdialog in den Collabora-Editor | grün |
+| Text im Gasteditor ändern und speichern | Collabora bestätigte den Speicherbefehl. Der Rundgang übernahm den Tastaturfokus; der Prüftext fehlte anschließend in `word/document.xml` per WebDAV. | offen |
+| DOCX aus Nextcloud als Forumsanhang importieren | Beitragsaktion ersetzte den Freigabelink durch den Anhang. Der Browserdownload hatte denselben SHA-256-Wert wie die vorhandene WebDAV-Datei. Begleittext und Nextcloud-Freigabe blieben erhalten. | grün |
+
 ## Nicht abgedeckt
 
-- Composer-/Upload-E2E im echten Forum (nur Backend und öffentlicher Link geprüft).
+- Upload einer lokalen Datei nach Nextcloud im echten Forum.
+- Durchgängiger Nachweis von einer im aktuellen Collabora-Gasteditor
+  eingegebenen Änderung bis zum importierten Forumsanhang.
 - Reale Mobilgerät-Ansicht (nur lokale Geometrie bei 320 px).
 - Passwort-Eingabe im Browser (nur Weiterleitung zur Nextcloud-Anmeldung geprüft).
 - Reale Share-Passwortrichtlinien und automatische Rechte-Erweiterungen

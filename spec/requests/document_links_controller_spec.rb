@@ -21,6 +21,12 @@ RSpec.describe DiscourseNextcloudOffice::DocumentLinksController do
     Fabricate(:post, topic: topic, user: user, raw: raw).tap { |post| TopicLink.extract_from(post) }
   end
 
+  def attachment_post(upload, topic: self.topic, author: user)
+    post = Fabricate(:post, topic: topic, user: author, raw: "Attachment: #{upload.to_markdown}")
+    UploadReference.find_or_create_by!(target: post, upload: upload)
+    post
+  end
+
   def save_draft(user, key, reply)
     Draft.set(user, key, 0, { title: "Saved document", reply: reply }.to_json)
   end
@@ -162,6 +168,153 @@ RSpec.describe DiscourseNextcloudOffice::DocumentLinksController do
     end
   end
 
+  describe "shared file sources" do
+    let(:personal_path) { "/nextcloud-office/my-documents.json" }
+    let(:category_path) { "/nextcloud-office/categories/#{category.id}/documents.json" }
+
+    before { SiteSetting.authorized_extensions = "docx|xlsx|pptx|pdf|png" }
+
+    it "groups all four attachment formats with the current user's visible sources" do
+      sign_in(user)
+      own_uploads =
+        %w[docx xlsx pptx pdf].map do |format|
+          Fabricate(:upload, original_filename: "Example.Q4.#{format.upcase}", extension: format)
+        end
+      own_posts = own_uploads.map { |upload| attachment_post(upload) }
+      repeat = attachment_post(own_uploads.last)
+      another_author = attachment_post(own_uploads.last, author: other_user)
+      unrelated = Fabricate(:upload, original_filename: "Artwork.png", extension: "png")
+      attachment_post(unrelated)
+      foreign = Fabricate(:upload, original_filename: "Other.pdf", extension: "pdf")
+      attachment_post(foreign, author: other_user)
+      restricted_topic =
+        Fabricate(:topic, category: Fabricate(:private_category, group: Fabricate(:group)))
+      private_upload = Fabricate(:upload, original_filename: "Secret.pdf", extension: "pdf")
+      attachment_post(private_upload, topic: restricted_topic)
+
+      get personal_path
+
+      expect(response.status).to eq(200)
+      files = response.parsed_body.fetch("documents")
+      expect(files.pluck("source", "file_type")).to contain_exactly(
+        %w[upload docx],
+        %w[upload xlsx],
+        %w[upload pptx],
+        %w[upload pdf],
+      )
+      pdf = files.find { |file| file.fetch("file_type") == "pdf" }
+      expect(pdf).to include("title" => "Example.Q4.PDF", "open_path" => nil)
+      expect(pdf.fetch("posts").pluck("post_id")).to eq([own_posts.last.id, repeat.id])
+      expect(response.body).not_to include(own_uploads.last.url, private_upload.original_filename)
+
+      get category_path
+
+      files = response.parsed_body.fetch("documents")
+      pdf = files.find { |file| file["title"] == "Example.Q4.PDF" }
+      expect(pdf.fetch("posts").pluck("post_id")).to eq(
+        [own_posts.last.id, repeat.id, another_author.id],
+      )
+      expect(files.pluck("title")).to include("Other.pdf")
+    end
+
+    it "omits deleted attachments, stale references, quotes, and uploads with inaccessible ACLs" do
+      sign_in(user)
+      upload = Fabricate(:upload, original_filename: "Old.pdf", extension: "pdf")
+      deleted_post = attachment_post(upload)
+      deleted_post.trash!
+      stale_post = Fabricate(:post, topic: topic, user: user, raw: "The attachment was removed.")
+      UploadReference.find_or_create_by!(target: stale_post, upload: upload)
+      quoted_post = Fabricate(:post, topic: topic, user: user, raw: "> #{upload.to_markdown}")
+      UploadReference.find_or_create_by!(target: quoted_post, upload: upload)
+
+      restricted =
+        Fabricate(:topic, category: Fabricate(:private_category, group: Fabricate(:group)))
+      access_post = Fabricate(:post, topic: restricted)
+      secure_upload =
+        Fabricate(
+          :upload,
+          original_filename: "Private.pdf",
+          extension: "pdf",
+          secure: true,
+          access_control_post: access_post,
+        )
+      attachment_post(secure_upload)
+
+      get category_path
+
+      expect(response.status).to eq(200)
+      expect(response.parsed_body.fetch("documents")).to be_empty
+    end
+
+    it "paginates a mix of uploads and repeated shares without duplicates" do
+      sign_in(user)
+      first = linked_post(topic: topic, user: user, raw: "[Original name.docx](#{share})")
+      xlsx = Fabricate(:upload, original_filename: "Month.xlsx", extension: "xlsx")
+      attachment_post(xlsx)
+      raw = 23.times.map { |index| "[Document #{index}](#{share}-#{index})" }.join("\n\n")
+      linked_post(topic: topic, user: user, raw: raw)
+      pdf = Fabricate(:upload, original_filename: "Notes.pdf", extension: "pdf")
+      attachment_post(pdf)
+      repeat = linked_post(topic: topic, user: user, raw: "[Latest name.docx](#{share})")
+
+      get category_path
+
+      first_page = response.parsed_body
+      files = first_page.fetch("documents")
+      expect(files.size).to eq(25)
+      expect(files.first.fetch("posts").pluck("post_id")).to eq([first.id, repeat.id])
+      expect(files.pluck("source")).to include("nextcloud", "upload")
+
+      get category_path, params: { before: first_page.fetch("next_before") }
+
+      second_page = response.parsed_body
+      expect(second_page.fetch("documents").sole).to include("title" => "Month.xlsx")
+      expect(second_page.fetch("next_before")).to be_nil
+      expect((files + second_page.fetch("documents")).pluck("reference_id").uniq.size).to eq(26)
+    end
+
+    it "opens a current visible share without returning its URL in the list" do
+      sign_in(user)
+      post = linked_post(topic: topic, user: user, raw: "[Monthly report.docx](#{share})")
+
+      get personal_path
+
+      expect(response.body).not_to include(share)
+      file = response.parsed_body.fetch("documents").sole
+      expect(file).to include("source" => "nextcloud", "open_path" => a_string_starting_with("/"))
+      open_path = file.fetch("open_path")
+
+      get open_path
+
+      expect(response).to have_http_status(:found)
+      expect(response.location).to eq(share)
+      expect(response.headers["Cache-Control"]).to include("no-store")
+
+      post.update_columns(cooked: "<p>The share was removed from the post.</p>")
+      get open_path
+
+      expect(response).to have_http_status(:not_found)
+      expect(response.location).to be_nil
+    end
+
+    it "checks the current reader's category access when opening a share" do
+      group = Fabricate(:group, users: [user])
+      restricted = Fabricate(:private_category, group: group)
+      restricted_topic = Fabricate(:topic, category: restricted, user: user)
+      linked_post(topic: restricted_topic, user: user, raw: "[Private file.docx](#{share})")
+      sign_in(user)
+
+      get "/nextcloud-office/categories/#{restricted.id}/documents.json"
+
+      open_path = response.parsed_body.fetch("documents").sole.fetch("open_path")
+      sign_in(other_user)
+      get open_path
+
+      expect(response).to have_http_status(:not_found)
+      expect(response.location).to be_nil
+    end
+  end
+
   describe "#category" do
     it "keeps the existing flat list of category references" do
       sign_in(user)
@@ -207,10 +360,9 @@ RSpec.describe DiscourseNextcloudOffice::DocumentLinksController do
       get "/nextcloud-office/categories/#{category.id}/documents.json"
 
       expect(response.status).to eq(200)
-      expect(response.parsed_body.fetch("documents").pluck("title", "file_type")).to contain_exactly(
-        ["Protokoll.docx", "docx"],
-        ["Finanzen.XLSX", "xlsx"],
-      )
+      expect(
+        response.parsed_body.fetch("documents").pluck("title", "file_type"),
+      ).to contain_exactly(%w[Protokoll.docx docx], %w[Finanzen.XLSX xlsx])
     end
 
     it "uses a filename placeholder for a bare share without a preview" do

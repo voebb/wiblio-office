@@ -42,9 +42,25 @@
     }
   }
 
+  &__file {
+    flex-wrap: wrap;
+  }
+
   &__name {
+    min-inline-size: 0;
     font-weight: 600;
     overflow-wrap: anywhere;
+  }
+
+  &__open {
+    flex: none;
+    white-space: nowrap;
+  }
+
+  &__upload {
+    flex: none;
+    color: var(--primary-medium);
+    font-size: var(--font-down-1);
   }
 
   &__source-cell {

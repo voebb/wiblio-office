@@ -3,6 +3,7 @@
 module ::DiscourseNextcloudOffice
   class DocumentLinks
     PAGE_SIZE = 25
+    ATTACHMENT_FORMATS = %w[docx xlsx pptx pdf].freeze
     UUID_PREFIX = /\A[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}-/i
     PRIVATE_REFERENCE = %r{\A/nextcloud-office/draft-ref/([a-zA-Z0-9_-]{1,128})\z}
 
@@ -26,12 +27,17 @@ module ::DiscourseNextcloudOffice
     end
 
     def category_documents(category:, before:, include_subcategories:)
-      links = publication_links(category:, include_subcategories:)
-      grouped_documents(links, before:)
+      posts = publication_posts(category:, include_subcategories:)
+      grouped_documents(posts, before:)
     end
 
     def personal_documents(before:)
-      grouped_documents(publication_links(author: @guardian.user), before:)
+      grouped_documents(publication_posts(author: @guardian.user), before:)
+    end
+
+    def current_share_url(link_id)
+      link = publication_links.find_by(id: link_id)
+      link.url if link && published_reference(link, {})
     end
 
     def drafts(offset:)
@@ -45,52 +51,127 @@ module ::DiscourseNextcloudOffice
 
     private
 
-    def grouped_documents(links, before:)
+    def grouped_documents(posts, before:)
+      links = nextcloud_links(posts)
+      uploads = forum_uploads(posts)
+      if before.is_a?(Integer)
+        before = links.find_by(id: before)&.then { |link| [link.post_id, 1, link.id] }
+      end
+
       groups = {}
       seen = Set.new
       badges = {}
       next_before = nil
+      last_position = nil
 
-      links.find_in_batches(batch_size: 100, order: :desc) do |batch|
-        rendered_by_post = {}
-        batch.each do |link|
-          entry = published_reference(link, rendered_by_post)
-          next unless entry
-
-          reference_id = entry.fetch(:reference_id)
-          if (group = groups[reference_id])
-            group.fetch(:posts)[entry.fetch(:post_id)] ||= with_category_details(
-              entry,
-              link,
-              rendered_by_post,
-              badges,
-            )
-          elsif seen.add?(reference_id) && (!before || link.id < before)
-            if groups.size < PAGE_SIZE
-              groups[reference_id] = {
-                newest_link_id: link.id,
-                posts: {
-                  entry.fetch(:post_id) =>
-                    with_category_details(entry, link, rendered_by_post, badges),
-                },
-              }
-            else
-              next_before ||= groups.values.last.fetch(:newest_link_id)
-            end
+      each_file_reference(posts, links, uploads) do |entry, post, position|
+        reference_id = entry.fetch(:reference_id)
+        if (group = groups[reference_id])
+          group[post.id] ||= with_category_details(entry, post, badges)
+        elsif seen.add?(reference_id) && (!before || (position <=> before).negative?)
+          if groups.size < PAGE_SIZE
+            groups[reference_id] = { post.id => with_category_details(entry, post, badges) }
+            last_position = position
+          else
+            next_before ||= last_position.join("-")
           end
         end
       end
 
       {
         documents:
-          groups.map do |reference_id, group|
-            grouped_document(reference_id, group.fetch(:posts).values)
-          end,
+          groups.map { |reference_id, group| grouped_document(reference_id, group.values) },
         next_before: next_before,
       }
     end
 
-    def publication_links(author: nil, category: nil, include_subcategories: false)
+    def each_file_reference(posts, links, uploads)
+      referenced_posts =
+        posts.where(id: links.select(:post_id)).or(posts.where(id: uploads.select(:target_id)))
+      referenced_posts
+        .includes(:user, topic: :category)
+        .find_in_batches(batch_size: 100, order: :desc) do |batch|
+          post_ids = batch.map(&:id)
+          links_by_post = links.where(post_id: post_ids).order(id: :desc).group_by(&:post_id)
+          uploads_by_post =
+            uploads
+              .where(target_id: post_ids)
+              .includes(upload: { access_control_post: :topic })
+              .order(id: :desc)
+              .group_by(&:target_id)
+
+          batch.each do |post|
+            next unless @guardian.can_see?(post)
+
+            rendered_by_post = {}
+            links_by_post
+              .fetch(post.id, [])
+              .each do |link|
+                entry = published_reference(link, rendered_by_post, post:)
+                next unless entry
+
+                matches = rendered_by_post.fetch(post.id).fetch(link.url)
+                entry.merge!(
+                  source: :nextcloud,
+                  preview_name: preview_file_name(matches, link.url),
+                  open_path: "#{Discourse.base_path}/nextcloud-office/shared-files/#{link.id}/open",
+                )
+                yield entry, post, [post.id, 1, link.id]
+              end
+
+            references = uploads_by_post.fetch(post.id, [])
+            next if references.empty?
+
+            urls, hashes = current_attachment_links(post)
+            references.each do |reference|
+              upload = reference.upload
+              next unless hashes.include?(upload.sha1) || urls.include?(upload.url)
+              next unless @guardian.can_see_upload?(upload)
+
+              entry =
+                post_reference(post).merge(
+                  reference_id: "upload-#{upload.id}",
+                  source: :upload,
+                  title: upload.original_filename,
+                  file_type: upload.extension.downcase,
+                )
+              yield entry, post, [post.id, 0, reference.id]
+            end
+          end
+        end
+    end
+
+    def current_attachment_links(post)
+      fragment = Nokogiri::HTML5.fragment(post.cooked.to_s)
+      fragment.css("aside.quote, blockquote, .elided, pre, code").remove
+      urls = Set.new
+      hashes = Set.new
+      post.each_upload_url(fragments: fragment) do |url, _, sha1|
+        urls.add(url)
+        hashes.add(sha1) if sha1.present?
+      end
+      [urls, hashes]
+    end
+
+    def forum_uploads(posts)
+      UploadReference
+        .joins(:upload)
+        .where(target_type: "Post", target_id: posts.select(:id))
+        .where("LOWER(uploads.extension) IN (?)", ATTACHMENT_FORMATS)
+    end
+
+    def publication_links(**filters)
+      nextcloud_links(publication_posts(**filters)).includes(post: [:user, { topic: :category }])
+    end
+
+    def nextcloud_links(posts)
+      TopicLink.where(post_id: posts.select(:id), quote: false, reflection: false).where(
+        "LOWER(domain) = ?",
+        @host,
+      )
+    end
+
+    def publication_posts(author: nil, category: nil, include_subcategories: false)
       topics = Topic.listable_topics.visible.secured(@guardian).where.missing(:shared_draft)
       if include_subcategories
         topics = topics.where(category_id: Category.subcategory_ids(category.id))
@@ -109,20 +190,20 @@ module ::DiscourseNextcloudOffice
         Post.where(topic_id: topics.select(:id), post_type: Post.types[:regular], hidden: false)
       posts = posts.where(user_id: author.id) if author
 
-      TopicLink
-        .where(post_id: posts.select(:id), quote: false, reflection: false)
-        .where("LOWER(domain) = ?", @host)
-        .includes(post: [:user, { topic: :category }])
+      posts
     end
 
     def grouped_document(reference_id, posts)
+      newest = posts.first
       {
         reference_id: reference_id,
         title:
-          posts.find { |post| post[:link_label] }&.fetch(:link_label) ||
+          newest[:title] || posts.find { |post| post[:link_label] }&.fetch(:link_label) ||
             posts.find { |post| post[:preview_name] }&.fetch(:preview_name) ||
             I18n.t("nextcloud_office.category_documents.filename_unavailable"),
-        file_type: document_file_type(posts),
+        source: newest.fetch(:source),
+        file_type: newest[:file_type] || document_file_type(posts),
+        open_path: newest[:open_path],
         authors:
           posts.filter_map { |post| post[:author] }.uniq { |author| author.fetch(:username) },
         created_at: posts.pluck(:created_at).min,
@@ -145,18 +226,14 @@ module ::DiscourseNextcloudOffice
       nil
     end
 
-    def with_category_details(entry, link, rendered_by_post, badges)
-      category = link.post.topic.category
+    def with_category_details(entry, post, badges)
+      category = post.topic.category
       badges[category.id] ||= CategoryBadgeSerializer.new(
         category,
         scope: @guardian,
         root: false,
       ).as_json
-      links = rendered_by_post.fetch(link.post_id).fetch(link.url)
-      entry.merge(
-        category: badges.fetch(category.id),
-        preview_name: preview_file_name(links, link.url),
-      )
+      entry.merge(category: badges.fetch(category.id))
     end
 
     def preview_file_name(links, url)
@@ -173,9 +250,8 @@ module ::DiscourseNextcloudOffice
       nil
     end
 
-    def published_reference(link, rendered_by_post)
+    def published_reference(link, rendered_by_post, post: link.post)
       token = OfficeUrl.token_for(link.url, base_url: @base_url)
-      post = link.post
       return unless token && post && @guardian.can_see?(post)
 
       rendered =
@@ -183,14 +259,19 @@ module ::DiscourseNextcloudOffice
       matching_links = rendered[link.url]
       return if matching_links.blank?
 
-      {
+      post_reference(post).merge(
         reference_id: OfficeUrl.digest([@base_url, token].join("/")),
+        link_label: link_label(matching_links),
+      )
+    end
+
+    def post_reference(post)
+      {
         post_id: post.id,
         post_number: post.post_number,
         post_url: post.relative_url,
         topic_title: post.topic.title,
         category_id: post.topic.category_id,
-        link_label: link_label(matching_links),
         author:
           post.user && { username: post.user.username, avatar_template: post.user.avatar_template },
         created_at: post.created_at,

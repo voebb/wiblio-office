@@ -9,7 +9,7 @@ module ::DiscourseNextcloudOffice
     end
 
     def personal_documents
-      render json: document_links.personal_documents(before: page_position(:before))
+      render json: document_links.personal_documents(before: document_cursor)
     end
 
     def category
@@ -21,9 +21,17 @@ module ::DiscourseNextcloudOffice
       render json:
                document_links.category_documents(
                  category: visible_category,
-                 before: page_position(:before),
+                 before: document_cursor,
                  include_subcategories: params[:include_subcategories] == "true",
                )
+    end
+
+    def open_shared_file
+      url = document_links.current_share_url(params[:link_id])
+      raise Discourse::NotFound if !url
+
+      response.headers["Referrer-Policy"] = "no-referrer"
+      head :found, location: url
     end
 
     def drafts
@@ -41,6 +49,15 @@ module ::DiscourseNextcloudOffice
 
     def document_links
       DocumentLinks.new(base_url: configuration.base_url, guardian: guardian)
+    end
+
+    def document_cursor
+      value = params[:before]
+      if value.is_a?(String) && value.match?(/\A[0-9]{1,18}-[01]-[0-9]{1,18}\z/)
+        return value.split("-").map(&:to_i)
+      end
+
+      page_position(:before)
     end
 
     def page_position(key)

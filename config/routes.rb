@@ -11,6 +11,10 @@ DiscourseNextcloudOffice::Engine.routes.draw do
     get "composer-access" => "operations#composer_access"
     get "document-links" => "document_links#mine"
     get "my-documents" => "document_links#personal_documents"
+    get "shared-files/:link_id/open" => "document_links#open_shared_file",
+        :constraints => {
+          link_id: /\d{1,18}/,
+        }
     get "draft-document-links" => "document_links#drafts"
     get "categories/:category_id/document-links" => "document_links#category"
     get "categories/:category_id/documents" => "document_links#category_documents"

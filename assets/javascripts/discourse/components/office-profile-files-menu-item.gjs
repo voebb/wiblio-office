@@ -14,7 +14,7 @@ export default class OfficeProfileFilesMenuItem extends Component {
         <LinkTo @model={{this.currentUser}} @route="userActivity.officeFiles">
           {{dIcon "far-file-lines"}}
           <span class="item-label">
-            {{i18n "nextcloud_office.personal_documents.navigation_label"}}
+            {{i18n "nextcloud_office.personal_documents.title"}}
           </span>
         </LinkTo>
       </li>

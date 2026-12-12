@@ -4,6 +4,7 @@ import { action } from "@ember/object";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import { ajax } from "discourse/lib/ajax";
 import { shortDate } from "discourse/lib/formatter";
+import { eq } from "discourse/truth-helpers";
 import DButton from "discourse/ui-kit/d-button";
 import dAvatar from "discourse/ui-kit/helpers/d-avatar";
 import dCategoryBadge from "discourse/ui-kit/helpers/d-category-badge";
@@ -15,6 +16,10 @@ import { officeFileIcon } from "../lib/office-file-icon.js";
 
 function isReply(source) {
   return source.post_number > 1;
+}
+
+function displayFileName(title) {
+  return title.replace(/\.(?:docx|xlsx|pptx|odt|ods|odp|pdf)$/i, "") || title;
 }
 
 export default class OfficeDocumentsList extends Component {
@@ -87,11 +92,38 @@ export default class OfficeDocumentsList extends Component {
             <tbody class="office-category-documents__document">
               <tr class="d-table__row">
                 <td class="d-table__cell --overview">
-                  <span class="d-table__value-wrapper">
+                  <span
+                    class="d-table__value-wrapper office-category-documents__file"
+                  >
                     {{dIcon (officeFileIcon document.file_type)}}
                     <span class="office-category-documents__name">
-                      {{document.title}}
+                      {{displayFileName document.title}}
                     </span>
+                    {{#if document.open_path}}
+                      <a
+                        class="btn btn-default btn-small office-category-documents__open"
+                        href={{document.open_path}}
+                        rel="noopener noreferrer"
+                        target="_blank"
+                      >
+                        <span>
+                          {{i18n "nextcloud_office.category_documents.open"}}
+                        </span>
+                        {{dIcon "up-right-from-square"}}
+                      </a>
+                    {{else if (eq document.source "upload")}}
+                      <span
+                        class="office-category-documents__upload"
+                        title={{i18n
+                          "nextcloud_office.category_documents.upload"
+                        }}
+                      >
+                        {{dIcon "upload"}}
+                        <span class="sr-only">
+                          {{i18n "nextcloud_office.category_documents.upload"}}
+                        </span>
+                      </span>
+                    {{/if}}
                   </span>
                 </td>
                 {{#if @showSharer}}

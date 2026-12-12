@@ -187,6 +187,7 @@ Kategorie. Nextcloud und Collabora liefen auf der Testinstanz.
 | Vorhandene XLSX und PPTX nach Nextcloud kopieren | Zwei synthetische Dateien im selben Beitrag. Der Composer setzte je Datei einen eigenen Freigabelink und erhielt den Begleittext. Original, WebDAV-Kopie und Freigabe-Download hatten je Datei denselben SHA-256-Wert. | grün |
 | Vorhandene ODT, ODS und ODP nach Nextcloud kopieren | Nach Erweiterung von `authorized_extensions` auf Wiblio Dev für alle drei Dateien je einen Freigabelink veröffentlicht. Original, WebDAV-Kopie und Freigabe-Download stimmten je Datei bytegenau überein. | grün |
 | Dialoge bei 1440 und 320 CSS-Pixeln | Axe-core 4.10.3 meldete nach Ende der Einblendung in Erstellen, Upload-Zielwahl, Import und Passwortformular keine Verstöße der ausgewählten WCAG-2.2-AA-Regeln. Tastaturfokus blieb im Erstellungsdialog. | grün (automatisierte Teilprüfung) |
+| Echtes Handy mit TalkBack | Xiaomi über USB, Android 14 und Chrome 158 bei 392 CSS-Pixeln. Einmalige Dev-Einladung im separaten Browserkontext eingelöst, privates Testthema geöffnet. Der Freigabelink ließ sich mit aktivem TalkBack per Android-Tastatureingabe öffnen. Android meldete dabei aktive Sprachausgabe. Chrome meldete die Rollen und Namen „Passwort“ und „Übermitteln“. Nach Passworteingabe und Gastnamen-Bestätigung lud der Collabora-Editor. | grün (Zugangsablauf) |
 | Dev-Reverse-Proxy | Beide Zertifikate geprüft, HTTP/2 erreicht. 10 MiB per HTTPS/WebDAV durch den Nextcloud-Proxy hoch- und bytegleich zurückgeladen. Caddy lässt dem Dev-Backend 105 s für Antwortheader, der Office-Vorgang hat ein Budget von 90 s. | grün |
 | Freigaben in Dev-Protokollen | Caddy- und Logster-Stichprobe ohne Prüfpasswort und Freigabetokens. Nextcloud-Apache protokolliert nach der Formatkorrektur Methode, Status, Bytezahl und Dauer ohne Ziel-URL und Referrer. Rails filtert die Freigabe in Vorschau- und Beitragsanfragen. Beide Korrekturen anhand neuer Live-Anfragen geprüft. | grün für neue Anfragen |
 
@@ -208,8 +209,8 @@ Office-Lauf bestand 302 Backend-Specs, darunter den neuen Log-Regressionstest.
 
 ## Offene Nachweise
 
-- Bedienung auf einem physischen Mobilgerät und mit einem Screenreader.
-  Mobil-Emulation, Tastaturprüfung und Axe sind Teilnachweise.
+- Durchgängige Bearbeitung innerhalb des Collabora-Editors mit Screenreader.
+  Der physische Android-Test belegt Anmeldung und Zugang bis zum Editor.
 - Gehostete CI für den aktuellen Stand. Die öffentliche GitHub-Actions-API
   meldete am 12. Dezember im eigenständigen Plugin-Upstream null Workflows
   und null Läufe. In `wiblio-vm` liegt die Vorlage im Plugin-Unterordner.

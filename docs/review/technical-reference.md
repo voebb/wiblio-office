@@ -313,7 +313,7 @@ suites were then completed separately. See the
 
 **Wiblio Dev review on 12 December 2026.** The isolated VM runs used the
 active Discourse Core revision `3b41cb1b3c1e8701bc9cb152a8112a02a86b1513`.
-All **301 backend examples** and **12 Chromium system examples** for the
+All **302 backend examples** and **12 Chromium system examples** for the
 Composer and attachment import passed. The import dialog test includes
 320 CSS pixels and exercises opening the dialog, importing the shared
 version and finding the new forum attachment. Nextcloud responses in
@@ -330,8 +330,11 @@ requests and pushes to `main`, with the Core SHA and plugin name as inputs.
 The [upstream workflow definition](https://github.com/discourse/.github/blob/9d7a97d72bcd9e5243436051bd4c66ae55f45368/.github/workflows/discourse-plugin.yml)
 was checked for this review; it selects lint and test jobs, including a model
 annotation check when applicable. The upstream `v1` reference itself can
-move. GitHub returned no workflow runs on 27 November 2026, so hosted
-execution, annotations and a passing CI result remain unverified.
+move. The public Actions API returned no workflow definitions or runs for
+the standalone upstream on 12 December 2026. The Wiblio VM repository tracks
+the definition below the plugin directory. GitHub requires workflow files in
+the repository's root `.github/workflows` directory. Hosted execution for
+this reviewed revision remains open. [GitHub workflow syntax](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax)
 
 **Integration evidence and limits.** The 12 December Wiblio Dev browser run
 used a synthetic regular account in a private category. It created a DOCX draft
@@ -348,7 +351,12 @@ Each Nextcloud copy and share download matched its source file by SHA-256.
 Wiblio Dev now includes the three OpenDocument extensions in
 `authorized_extensions`; initial browser checks showed that the former
 allowlist rejected them before upload.
-Password entry end to end, real mobile devices, assistive technology and
-production proxy/log behavior remain outside the verified scope. The
-[acceptance matrix](../development/acceptance-matrix.md) records current and
-historical live checks separately.
+Further live browser checks verified password entry and rejection, the actual
+Nextcloud password policy, and saved spreadsheet and presentation edits.
+Browser emulation at 320 CSS pixels and Axe checks on four dialogs supplement
+keyboard testing. Physical mobile devices and screen readers still need an
+acceptance check. The Dev proxy and new request logs were also verified,
+including the 10 MiB WebDAV path and redaction of Nextcloud share tokens in
+Apache and Rails. Historical log entries predate these protections.
+The [acceptance matrix](../development/acceptance-matrix.md) records current
+and historical live checks separately.

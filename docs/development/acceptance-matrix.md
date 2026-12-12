@@ -178,11 +178,17 @@ Kategorie. Nextcloud und Collabora liefen auf der Testinstanz.
 | --- | --- | --- |
 | DOCX im Rich-Text-Composer erstellen und teilen | Privater Entwurf in Nextcloud; veröffentlichter Beitrag enthält Freigabelink und ursprünglichen Begleittext | grün |
 | Freigabelink ohne Passwort öffnen | Aus dem Forumsbeitrag über Gastdialog in den Collabora-Editor | grün |
+| DOCX-Freigabe mit Passwort | Falsches Passwort hielt den Browser am Passwortformular. Das richtige Passwort öffnete Collabora bei 1440 px per Tastatur und bei 320 px in Mobil-Emulation. Anonymer Direktdownload blieb gesperrt. | grün |
+| Aktive Nextcloud-Passwortrichtlinie und Freigaberechte | Der Live-Policy-Endpunkt lehnte das schwache Passwort ab und akzeptierte das starke. OCS bestätigte Passwortschutz und Freigaberechte für die erwarteten Einzeldateien. | grün |
 | Text im Gasteditor ändern und speichern | Gast-Rundgang geschlossen, Prüftext eingegeben und gespeichert. Collabora bestätigte das Speichern. Der Prüftext stand in `word/document.xml` der per WebDAV geladenen Datei. | grün |
+| XLSX und PPTX im Gasteditor bearbeiten | Nach Schließen des Rundgangs eine Tabellenzelle und ein Textfeld auf einer Folie bearbeitet. Collabora bestätigte beide Speicherungen. Die Prüftexte standen in den jeweiligen Dateistrukturen der per WebDAV geladenen Dateien. | grün |
 | Bearbeitete DOCX als Forumsanhang importieren | Beitragsaktion ersetzte den Freigabelink durch den Anhang. Browserdownload und WebDAV-Datei hatten denselben SHA-256-Wert. Der Prüftext war im Anhang enthalten. Begleittext und Nextcloud-Freigabe blieben erhalten. | grün |
 | Vorhandene DOCX aus dem Composer nach Nextcloud kopieren | Zwei synthetische DOCX im selben Beitrag. Der erste Upload blieb als Forumsanhang erhalten. Für den zweiten ersetzte der Composer nur den gewählten Anhang durch den Freigabelink. WebDAV-Kopie und Freigabe-Download entsprachen dem Original bytegenau. Der Begleittext blieb erhalten. | grün |
 | Vorhandene XLSX und PPTX nach Nextcloud kopieren | Zwei synthetische Dateien im selben Beitrag. Der Composer setzte je Datei einen eigenen Freigabelink und erhielt den Begleittext. Original, WebDAV-Kopie und Freigabe-Download hatten je Datei denselben SHA-256-Wert. | grün |
 | Vorhandene ODT, ODS und ODP nach Nextcloud kopieren | Nach Erweiterung von `authorized_extensions` auf Wiblio Dev für alle drei Dateien je einen Freigabelink veröffentlicht. Original, WebDAV-Kopie und Freigabe-Download stimmten je Datei bytegenau überein. | grün |
+| Dialoge bei 1440 und 320 CSS-Pixeln | Axe-core 4.10.3 meldete nach Ende der Einblendung in Erstellen, Upload-Zielwahl, Import und Passwortformular keine Verstöße der ausgewählten WCAG-2.2-AA-Regeln. Tastaturfokus blieb im Erstellungsdialog. | grün (automatisierte Teilprüfung) |
+| Dev-Reverse-Proxy | Beide Zertifikate geprüft, HTTP/2 erreicht. 10 MiB per HTTPS/WebDAV durch den Nextcloud-Proxy hoch- und bytegleich zurückgeladen. Caddy lässt dem Dev-Backend 105 s für Antwortheader, der Office-Vorgang hat ein Budget von 90 s. | grün |
+| Freigaben in Dev-Protokollen | Caddy- und Logster-Stichprobe ohne Prüfpasswort und Freigabetokens. Nextcloud-Apache protokolliert nach der Formatkorrektur Methode, Status, Bytezahl und Dauer ohne Ziel-URL und Referrer. Rails filtert die Freigabe in Vorschau- und Beitragsanfragen. Beide Korrekturen anhand neuer Live-Anfragen geprüft. | grün für neue Anfragen |
 
 Der Gast-Rundgang kann den Tastaturfokus nach dem Start des Editors übernehmen.
 Im ersten Lauf bestätigte Collabora das Speichern, obwohl die Eingabe den Editor
@@ -194,13 +200,19 @@ Hinweis auf erlaubte Dateitypen ab. Dabei entstanden keine Uploads oder
 Nextcloud-Vorgänge. Die Dev-Freigabeliste enthält jetzt DOCX, XLSX, PPTX, ODT,
 ODS und ODP zusätzlich zu den bisherigen übrigen Dateitypen.
 
-## Nicht abgedeckt
+Die Log-Nachprüfung lief auf Wiblio Dev
+`20261212T201652254205Z-159270394da8`. Der Build bestand 154 Wiblio-Specs
+sowie die Prüfung von Anmeldung, Sitzung und Assets. Der isolierte
+Office-Lauf bestand 302 Backend-Specs, darunter den neuen Log-Regressionstest.
+Ältere Logeinträge können Freigabetokens aus der Zeit vor der Korrektur enthalten.
 
-- Reale Mobilgerät-Ansicht (nur lokale Geometrie bei 320 px).
-- Passwort-Eingabe im Browser (nur Weiterleitung zur Nextcloud-Anmeldung geprüft).
-- Reale Share-Passwortrichtlinien und automatische Rechte-Erweiterungen
-  (WebMock-Stubs; ein realer Rechte-Konflikt wurde erkannt und abgeschaltet).
-- Reverse Proxy (Body-Limits, Timeouts, TLS-Terminierung).
-- Logster-/Proxy-Persistenz jenseits der von Rails erfassten Meldungen.
-- Hilfsmittelgestützte WCAG-2.2-AA-Prüfung (bisher nur Fokus/Keyboard/Geometrie).
-- Ausführung des CI-Workflows auf GitHub.
+## Offene Nachweise
+
+- Bedienung auf einem physischen Mobilgerät und mit einem Screenreader.
+  Mobil-Emulation, Tastaturprüfung und Axe sind Teilnachweise.
+- Gehostete CI für den aktuellen Stand. Die öffentliche GitHub-Actions-API
+  meldete am 12. Dezember im eigenständigen Plugin-Upstream null Workflows
+  und null Läufe. In `wiblio-vm` liegt die Vorlage im Plugin-Unterordner.
+  Für einen gehosteten Lauf braucht es einen Workflow im vorgesehenen
+  Zielrepository, einen berechtigten Zugriff und die Veröffentlichungsfreigabe.
+- Produktivnachweis für Umstieg und Rücknahme an der Zielinstanz.

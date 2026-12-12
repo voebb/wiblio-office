@@ -180,6 +180,7 @@ Kategorie. Nextcloud und Collabora liefen auf der Testinstanz.
 | Freigabelink ohne Passwort öffnen | Aus dem Forumsbeitrag über Gastdialog in den Collabora-Editor | grün |
 | Text im Gasteditor ändern und speichern | Gast-Rundgang geschlossen, Prüftext eingegeben und gespeichert. Collabora bestätigte das Speichern. Der Prüftext stand in `word/document.xml` der per WebDAV geladenen Datei. | grün |
 | Bearbeitete DOCX als Forumsanhang importieren | Beitragsaktion ersetzte den Freigabelink durch den Anhang. Browserdownload und WebDAV-Datei hatten denselben SHA-256-Wert. Der Prüftext war im Anhang enthalten. Begleittext und Nextcloud-Freigabe blieben erhalten. | grün |
+| Vorhandene DOCX aus dem Composer nach Nextcloud kopieren | Zwei synthetische DOCX im selben Beitrag. Der erste Upload blieb als Forumsanhang erhalten. Für den zweiten ersetzte der Composer nur den gewählten Anhang durch den Freigabelink. WebDAV-Kopie und Freigabe-Download entsprachen dem Original bytegenau. Der Begleittext blieb erhalten. | grün |
 
 Der Gast-Rundgang kann den Tastaturfokus nach dem Start des Editors übernehmen.
 Im ersten Lauf bestätigte Collabora das Speichern, obwohl die Eingabe den Editor
@@ -188,7 +189,7 @@ und prüfte erst danach die Eingabe und den Dateiinhalt.
 
 ## Nicht abgedeckt
 
-- Upload einer lokalen Datei nach Nextcloud im echten Forum.
+- Browser-Upload nach Nextcloud für XLSX, PPTX und OpenDocument im echten Forum.
 - Reale Mobilgerät-Ansicht (nur lokale Geometrie bei 320 px).
 - Passwort-Eingabe im Browser (nur Weiterleitung zur Nextcloud-Anmeldung geprüft).
 - Reale Share-Passwortrichtlinien und automatische Rechte-Erweiterungen

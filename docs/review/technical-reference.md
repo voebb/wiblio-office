@@ -340,6 +340,10 @@ imported the edited version as a Discourse attachment. The follow-up run closed
 the guest onboarding before typing. The saved text was present in the WebDAV
 source and the imported DOCX. The browser download matched the WebDAV source by
 SHA-256. The post kept its surrounding text and the Nextcloud share stayed active.
+A live upload test selected the forum for one DOCX and Nextcloud for a second
+DOCX in the same Composer draft. The published post kept its original text and
+forum attachment. The other attachment became a share link. Its download and
+the WebDAV copy both matched the uploaded DOCX by SHA-256.
 Password entry end to end, real mobile devices, assistive technology and
 production proxy/log behavior remain outside the verified scope. The
 [acceptance matrix](../development/acceptance-matrix.md) records current and

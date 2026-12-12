@@ -2,6 +2,7 @@
 """Render the Nextcloud Custom CSS setting while preserving other rules."""
 
 from base64 import b64encode
+from hashlib import sha256
 import json
 from pathlib import Path
 import re
@@ -29,4 +30,8 @@ if start in existing:
 elif existing.strip():
     stylesheet = existing.rstrip() + "\n\n" + stylesheet
 
-json.dump({"apps": {"theming_customcss": {"customcss": stylesheet}}}, sys.stdout)
+version = sha256(stylesheet.rstrip("\n").encode()).hexdigest()[:16]
+json.dump(
+    {"apps": {"theming_customcss": {"customcss": stylesheet, "cachebuster": version}}},
+    sys.stdout,
+)

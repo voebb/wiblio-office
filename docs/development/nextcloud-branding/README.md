@@ -1,15 +1,14 @@
-# Wiblio Office · Passwortseite
+# Wiblio Office · Öffentliche Freigaben
 
-Das Stylesheet gestaltet die öffentliche Nextcloud-Passwortabfrage mit
-dem Wiblio-Office-Logo, der Buchillustration und dem nativen Formular.
-Es ist für eine von Wiblio betriebene Office-Nextcloud gedacht. Nextcloud
-verwendet dieselbe Passwortseite auch für andere öffentliche Freigaben.
-Die normale Kontoanmeldung und die kollaborative Bearbeitung liegen
-außerhalb dieses CSS-Bereichs.
+Das Stylesheet verwendet das Wiblio-Office-Logo, die Buchillustration und den
+türkisen Hintergrund für die öffentliche Passwortabfrage, den Gastnamen-Dialog
+und den Office-Ladebildschirm. Die öffentlichen Office-Freigaben folgen den
+vorhandenen Nextcloud-Abläufen. Die normale Kontoanmeldung und die eigentliche
+Dokumentansicht verwenden ihre Nextcloud-Oberfläche.
 
 ## Einrichten
 
-Auf Nextcloud 35 die App **Custom CSS** (`theming_customcss`) aktivieren.
+Auf Nextcloud die App **Custom CSS** (`theming_customcss`) aktivieren.
 Das Stylesheet wird mit beiden SVGs als eingebetteten Bildressourcen
 gebaut. Das Original der Buchillustration wird farblich über CSS
 getönt. Es braucht keinen separaten Asset-Host.
@@ -17,7 +16,8 @@ getönt. Es braucht keinen separaten Asset-Host.
 Die aktuelle Einstellung sichern und beim Build einlesen. Der Renderer
 ergänzt oder ersetzt den markierten Wiblio-Block und erhält alle
 übrigen Regeln. Die erzeugte JSON-Datei nach Nextcloud übertragen und
-per `occ config:import` als Datei importieren.
+per `occ config:import` als Datei importieren. Der Renderer setzt auch die
+Stylesheet-Version, damit Browser die aktualisierte Gestaltung laden.
 
 ```sh
 occ config:app:get theming_customcss customcss > customcss-before.txt
@@ -28,7 +28,7 @@ occ config:import /pfad/zu/wiblio-office-branding.json
 In einer Container-Installation laufen die beiden `occ`-Befehle im
 Nextcloud-Container. Beim Import als Datei bleibt das größere
 eingebettete SVG vollständig. Nach einem Update von Nextcloud die
-Passwortseite erneut auf Desktop und Mobilgeräten prüfen. Zur Rücknahme
+öffentlichen Freigaben erneut auf Desktop und Mobilgeräten prüfen. Zur Rücknahme
 kann die gesicherte CSS-Einstellung als Wert von
 `apps.theming_customcss.customcss` wieder importiert werden.
 
@@ -39,10 +39,16 @@ Freigaben wählt Nextcloud die Formularsprache anhand der Browsersprache.
 `force_language` bleibt daher ungesetzt. `default_language` kann eine
 Rückfallsprache für Browser ohne Sprachpräferenz festlegen.
 
-Bei der Abnahme eine passwortgeschützte Freigabe mit `de-DE` und `en-US`
-in getrennten Browsersitzungen öffnen und das Formular auf Desktop und Mobil
-prüfen. Nach der Passworteingabe auch die Menüsprache in Collabora prüfen.
-Die Buchillustration enthält deutschen Text als Teil der Grafik.
+Bei der Abnahme passwortgeschützte und ungeschützte Office-Freigaben in
+getrennten Browsersitzungen mit `de-DE` und `en-US` öffnen. Passwortabfrage,
+Gastnamen-Dialog und Ladebildschirm bei Desktop- und Mobilbreite prüfen. Beim
+Öffnen des Editors verschwindet das Branding. Die Buchillustration enthält
+deutschen Text als Teil der Grafik.
+
+Die Selektoren für den Gastnamen-Dialog und den Ladebildschirm stammen aus
+Nextcloud Office `11.1.4`, geprüft auf Nextcloud `34.0.7`.
+[GuestNamePicker.vue](https://github.com/nextcloud/richdocuments/blob/v11.1.4/src/components/GuestNamePicker.vue) ·
+[Office.vue](https://github.com/nextcloud/richdocuments/blob/v11.1.4/src/view/Office.vue)
 
 [Nextcloud Custom CSS](https://apps.nextcloud.com/apps/theming_customcss) ·
 [Nextcloud-Sprachkonfiguration](https://docs.nextcloud.com/server/stable/admin_manual/configuration_server/language_configuration.html)

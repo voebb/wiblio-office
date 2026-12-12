@@ -122,6 +122,7 @@ module ::DiscourseNextcloudOffice
           posts.find { |post| post[:link_label] }&.fetch(:link_label) ||
             posts.find { |post| post[:preview_name] }&.fetch(:preview_name) ||
             I18n.t("nextcloud_office.category_documents.filename_unavailable"),
+        file_type: document_file_type(posts),
         authors:
           posts.filter_map { |post| post[:author] }.uniq { |author| author.fetch(:username) },
         created_at: posts.pluck(:created_at).min,
@@ -131,6 +132,17 @@ module ::DiscourseNextcloudOffice
             .sort_by { |post| [post.fetch(:created_at), post.fetch(:post_id)] }
             .map { |post| post.slice(:post_id, :post_number, :post_url, :topic_title, :category) },
       }
+    end
+
+    def document_file_type(posts)
+      %i[preview_name link_label].each do |attribute|
+        posts.each do |post|
+          extension = post[attribute].to_s[/\.([a-z0-9]+)\z/i, 1]
+          format = OfficeFormat.normalize(extension)
+          return format if format
+        end
+      end
+      nil
     end
 
     def with_category_details(entry, link, rendered_by_post, badges)

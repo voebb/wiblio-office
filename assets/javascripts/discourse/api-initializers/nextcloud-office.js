@@ -13,6 +13,7 @@ import {
   replaceOfficeDraft,
 } from "../lib/office-draft-reference.js";
 import { officeErrorMessage } from "../lib/office-errors.js";
+import { officeFileIcon } from "../lib/office-file-icon.js";
 import { suggestedFileName } from "../lib/office-file-name.js";
 import { standaloneOfficeUrl } from "../lib/office-markdown.js";
 import OfficeUploadObserver from "../lib/office-upload-observer.js";
@@ -34,7 +35,7 @@ export default apiInitializer((api) => {
   for (const fileType of CREATE_TYPES) {
     api.addComposerToolbarPopupMenuOption({
       name: `nextcloud-office-${fileType}`,
-      icon: "file",
+      icon: officeFileIcon(fileType),
       label: `nextcloud_office.${fileType}`,
       condition: () => office.canUseComposer(composer.model),
       action: (toolbarEvent) => {

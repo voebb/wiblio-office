@@ -127,7 +127,7 @@ RSpec.describe DiscourseNextcloudOffice::DocumentLinksController do
 
       expect(response.status).to eq(200)
       document = response.parsed_body.fetch("documents").sole
-      expect(document.fetch("title")).to eq("Plan.docx")
+      expect(document).to include("title" => "Plan.docx", "file_type" => "docx")
       expect(document.fetch("posts").pluck("post_url")).to eq(
         [first.relative_url, second.relative_url],
       )
@@ -207,9 +207,9 @@ RSpec.describe DiscourseNextcloudOffice::DocumentLinksController do
       get "/nextcloud-office/categories/#{category.id}/documents.json"
 
       expect(response.status).to eq(200)
-      expect(response.parsed_body.fetch("documents").pluck("title")).to contain_exactly(
-        "Protokoll.docx",
-        "Finanzen.XLSX",
+      expect(response.parsed_body.fetch("documents").pluck("title", "file_type")).to contain_exactly(
+        ["Protokoll.docx", "docx"],
+        ["Finanzen.XLSX", "xlsx"],
       )
     end
 
@@ -220,8 +220,9 @@ RSpec.describe DiscourseNextcloudOffice::DocumentLinksController do
       get "/nextcloud-office/categories/#{category.id}/documents.json"
 
       expect(response.status).to eq(200)
-      expect(response.parsed_body.fetch("documents").sole.fetch("title")).to eq(
-        I18n.t("nextcloud_office.category_documents.filename_unavailable"),
+      expect(response.parsed_body.fetch("documents").sole).to include(
+        "title" => I18n.t("nextcloud_office.category_documents.filename_unavailable"),
+        "file_type" => nil,
       )
     end
 

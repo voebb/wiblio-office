@@ -11,6 +11,7 @@ import dFormatDate from "discourse/ui-kit/helpers/d-format-date";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import dLoadingSpinner from "discourse/ui-kit/helpers/d-loading-spinner";
 import { i18n } from "discourse-i18n";
+import { officeFileIcon } from "../lib/office-file-icon.js";
 
 function isReply(source) {
   return source.post_number > 1;
@@ -87,7 +88,7 @@ export default class OfficeDocumentsList extends Component {
               <tr class="d-table__row">
                 <td class="d-table__cell --overview">
                   <span class="d-table__value-wrapper">
-                    {{dIcon "far-file-lines"}}
+                    {{dIcon (officeFileIcon document.file_type)}}
                     <span class="office-category-documents__name">
                       {{document.title}}
                     </span>

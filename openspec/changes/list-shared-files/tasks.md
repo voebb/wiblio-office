@@ -16,13 +16,13 @@
 - [x] 2.2 In `assets/javascripts/discourse/components/office-documents-list.gjs`
   Dateiendungen aus der Anzeige entfernen, den Öffnen-Link am Namen einbauen
   und Forum-Anhänge durch ein dezentes Upload-Symbol markieren.
-- [ ] 2.3 Funktion und Position bei Desktop- und Mobilbreite prüfen. Beide
+- [x] 2.3 Funktion und Position bei Desktop- und Mobilbreite prüfen. Beide
   Listen, beide Profileinstiege sowie die unterschiedlichen Dateiquellen
   abdecken.
 
 ## 3. Abnahme
 
-- [ ] 3.1 Strikte OpenSpec-Prüfung, gezielte Request-Tests und Dev-Build ausführen.
-- [ ] 3.2 In Wiblio Dev mit synthetischen Freigaben und mit dem vorhandenen
+- [x] 3.1 Strikte OpenSpec-Prüfung, gezielte Request-Tests und Dev-Build ausführen.
+- [x] 3.2 In Wiblio Dev mit synthetischen Freigaben und mit dem vorhandenen
   PDF-Testthema prüfen. Sichtbarkeit mit einer normalen und einer berechtigten
   Testperson abdecken.

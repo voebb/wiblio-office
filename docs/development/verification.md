@@ -23,8 +23,17 @@ lässt die Nextcloud-Datei und alle Freigaben unverändert.
 
 ## Automatisierte Nachweise
 
-- Ziel-Core: Discourse 2026.10.0, `05445c3bf999c5502ccbe1e13539a15e88d9c9a9`
-  lokal und als `core_ref` in der GitHub-Konfiguration.
+- `script/local-core` bleibt auf Discourse 2026.10.0
+  (`05445c3bf999c5502ccbe1e13539a15e88d9c9a9`). Der lokale Backend-Lauf
+  am 15. Dezember 2026 umfasste 317 Beispiele ohne Fehler, davon neun
+  ausstehende Integrationstests ohne das Wiblio-Hauptplugin.
+- GitHub Actions verwendet als `core_ref` den unveränderten Discourse-Stand
+  von Wiblio Dev und Team vom 15. Dezember 2026
+  (`d89a9f5c051c2cccd37158d6f3e14ddfd707eba1`). Lokal bestanden auf
+  diesem Stand 76 QUnit-Tests und 336 von 345 RSpec-Beispielen. Die übrigen
+  neun bestanden separat mit geladenem Wiblio-Hauptplugin (`0c5c7a4`).
+  Beide Core-Versionen erzeugten identische Schema-Kommentare für die drei
+  Office-Modelle. Den Status der GitHub-Läufe zeigt [Actions](https://github.com/voebb/wiblio-office/actions/workflows/discourse-plugin.yml).
 - Die RSpec-Suite deckt Berechtigungen, Paket- und Requestsicherheit,
   WebDAV/OCS, Wiederholungen, Beitragskonflikte und Vorgangszustände ab.
   Die UI-Suiten prüfen beide Editoren, Auswahl und Abbruch, Fehler und

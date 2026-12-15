@@ -63,3 +63,33 @@ module ::DiscourseNextcloudOffice
     end
   end
 end
+
+# == Schema Information
+#
+# Table name: nextcloud_office_collaboration_restores
+#
+#  id                 :bigint           not null, primary key
+#  encrypted_url      :text             not null
+#  error_code         :string
+#  remote_deleted_at  :datetime
+#  remote_etag        :text
+#  remote_sha256      :string(64)
+#  restored_at        :datetime
+#  source_kind        :string           default("unknown"), not null
+#  state              :string           default("active"), not null
+#  target_path        :text
+#  url_digest         :string(64)       not null
+#  created_at         :datetime         not null
+#  updated_at         :datetime         not null
+#  post_id            :bigint           not null
+#  restored_upload_id :bigint
+#
+# Indexes
+#
+#  idx_office_restores_post_url  (post_id,url_digest) UNIQUE
+#  idx_office_restores_state     (state,updated_at)
+#
+# Foreign Keys
+#
+#  fk_rails_...  (post_id => posts.id) ON DELETE => cascade
+#

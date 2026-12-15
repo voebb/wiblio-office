@@ -148,3 +148,34 @@ module ::DiscourseNextcloudOffice
     end
   end
 end
+
+# == Schema Information
+#
+# Table name: nextcloud_office_attachment_promotions
+#
+#  id                   :bigint           not null, primary key
+#  applied_at           :datetime
+#  encrypted_result     :text
+#  error_code           :string
+#  operation_key        :string(128)      not null
+#  post_version         :integer
+#  reference_selector   :string(64)       not null
+#  remote_verified_at   :datetime
+#  source_sha1          :string(40)       not null
+#  state                :string           default("pending"), not null
+#  created_at           :datetime         not null
+#  updated_at           :datetime         not null
+#  initiated_by_user_id :bigint           not null
+#  post_id              :bigint           not null
+#  upload_id            :bigint           not null
+#
+# Indexes
+#
+#  idx_office_promotions_post_upload  (post_id,upload_id)
+#  idx_office_promotions_reference    (post_id,upload_id,reference_selector) UNIQUE
+#  idx_office_promotions_state        (state,updated_at)
+#
+# Foreign Keys
+#
+#  fk_rails_...  (post_id => posts.id) ON DELETE => cascade
+#

@@ -7,6 +7,21 @@ stehen im [Betriebsrunbook](operations.md).
 
 ## Referenzen
 
+**Office-CI am 15. Dezember 2026.** Der [Discourse-Workflow](https://github.com/discourse/.github/blob/08c8935f9f3925b04488fbfc87635d0bc6048985/.github/workflows/discourse-plugin.yml)
+installiert Chromium für QUnit über den Browser-Treiber des jeweiligen Core.
+[Discourse 2026.10.0](https://github.com/discourse/discourse/blob/05445c3bf999c5502ccbe1e13539a15e88d9c9a9/lib/chrome_installed_checker.rb)
+sucht unter Linux im Systempfad. [Der für die CI gewählte Stand](https://github.com/discourse/discourse/blob/d89a9f5c051c2cccd37158d6f3e14ddfd707eba1/script/test-chromium)
+kann den Browser direkt über `mini_capybara_driver` auflösen.
+
+Das [Plugin-Skeleton](https://github.com/discourse/discourse-plugin-skeleton/blob/6bfe07baa57e45f4c1f0058c89075be8fa156c0d/tsconfig.json)
+erbt `composite` und `declaration` aus `discourse/tsconfig-plugin`.
+Dieses Plugin liefert keine Typdeklarationen aus. Beim Ableiten der
+Deklarationen erschöpfte TypeScript den Speicher. Darum schaltet
+`tsconfig.json` beide Optionen aus. `pnpm lint:types` verwendet weiter
+`tsc -b --runExternalCode` und den Ember-Mapper. Der Dateivergleich vor
+und nach der Änderung umfasste dieselben 5.033 Dateien. Eine absichtlich
+falsche Zuweisung löste im Kontrolllauf `TS2322` aus.
+
 Passwortprüfung am 2026-12-04: Die
 [Password-Policy-API](https://github.com/nextcloud/password_policy/blob/master/openapi.json)
 und der installierte Controller aus `nextcloud:35.0.2-apache` bestätigen

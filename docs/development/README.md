@@ -40,10 +40,11 @@ Nutzerwunsch aus dem Repository entfernt. Bestehende Installationen bleiben
 davon unberührt.
 
 Für Plugin-Reviews sind `plugin.rb`, `app/`, `assets/`, `config/`, `db/`,
-`lib/`, `templates/`, `spec/` und `test/javascripts/` maßgeblich. Das Plugin
-ist lokal gegen Core `05445c3bf999c5502ccbe1e13539a15e88d9c9a9` getestet;
-spätere Core-Versionen sind nicht automatisch abgedeckt. Der offizielle
-Plugin-CI-Workflow ist angelegt, aber noch nicht auf GitHub ausgeführt.
+`lib/`, `templates/`, `spec/` und `test/javascripts/` maßgeblich. Der lokale
+Testwrapper prüft weiterhin den Cloudron-Stand 2026.10.0. GitHub Actions
+prüft den Discourse-Stand von Wiblio Dev und Team vom 15. Dezember 2026.
+Die genauen Versionen und Prüfergebnisse stehen in der
+[Prüfmatrix](verification.md).
 
 ## Arbeitsablauf
 

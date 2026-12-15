@@ -10,5 +10,6 @@ jobs:
   ci:
     uses: discourse/.github/.github/workflows/discourse-plugin.yml@v1
     with:
-      core_ref: 05445c3bf999c5502ccbe1e13539a15e88d9c9a9
+      # This Core resolves the Chromium installed by the shared workflow.
+      core_ref: d89a9f5c051c2cccd37158d6f3e14ddfd707eba1
       name: discourse-nextcloud-office

@@ -98,3 +98,32 @@ module ::DiscourseNextcloudOffice
     end
   end
 end
+
+# == Schema Information
+#
+# Table name: nextcloud_office_operations
+#
+#  id                      :bigint           not null, primary key
+#  completed_at            :datetime
+#  content_verified_at     :datetime
+#  draft_context           :jsonb
+#  draft_share_fingerprint :string
+#  encrypted_result        :text
+#  error_code              :string
+#  etag                    :text
+#  file_name               :string           not null
+#  file_type               :string(4)        not null
+#  fingerprint             :string(64)       not null
+#  operation_key           :string(128)      not null
+#  state                   :string           default("pending"), not null
+#  target_path             :text             not null
+#  created_at              :datetime         not null
+#  updated_at              :datetime         not null
+#  user_id                 :bigint           not null
+#
+# Indexes
+#
+#  idx_office_operations_user_key                     (user_id,operation_key) UNIQUE
+#  index_nextcloud_office_operations_on_completed_at  (completed_at)
+#  index_nextcloud_office_operations_on_target_path   (target_path) UNIQUE
+#

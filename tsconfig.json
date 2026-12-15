@@ -7,6 +7,8 @@
     "node_modules/discourse/declarations/**/*"
   ],
   "compilerOptions": {
+    "composite": false,
+    "declaration": false,
     "paths": {
       "discourse/plugins/discourse-nextcloud-office/*": [
         "./assets/javascripts/*",

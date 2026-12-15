@@ -1,3 +1,8 @@
+## Umstellung am 15. Dezember 2026
+
+- [x] Den Menüeintrag über die Plugin-API vor „Abmelden“ einfügen. Die folgenden Abschnitte dokumentieren die ursprüngliche Umsetzung.
+- [x] Auf dem unveränderten Discourse-Stand `d89a9f5c` beide Schalterstellungen im Browser testen.
+
 ## 1. Eigene Freigaben abrufen
 
 - [x] 1.1 Request-Test für eigene sichtbare Freigaben, ausgeschlossene Fundstellen, Gruppierung und Seitenwechsel schreiben und zunächst fehlschlagen lassen.

@@ -6,7 +6,7 @@ Die persönliche Dateiseite macht eigene veröffentlichte Office-Freigaben anhan
 
 ### Requirement: Eigene Dateiseite in der Profilnavigation öffnen
 
-Das Plugin SHALL angemeldeten Personen im eigenen Profil unter „Aktivität → Themen“ einen Button „Dateien“ direkt oberhalb der Themenliste anbieten. Ein Eintrag „Dateien“ direkt oberhalb von „Entwürfe“ im Profilbereich des Benutzermenüs SHALL dieselbe Seite öffnen.
+Das Plugin SHALL angemeldeten Personen im eigenen Profil unter „Aktivität → Themen“ einen Button „Dateien“ direkt oberhalb der Themenliste anbieten. Ein Eintrag „Dateien“ vor „Abmelden“ im Profilbereich des Benutzermenüs SHALL dieselbe Seite öffnen.
 
 #### Scenario: Die Person öffnet den Bereich über einen der beiden Links
 

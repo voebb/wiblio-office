@@ -5,9 +5,9 @@ Wer eine Office-Freigabe in Wiblio geteilt hat, soll sie im eigenen Profil wiede
 ## What Changes
 
 - „Dateien“ steht als Button direkt über der Themenliste des eigenen Profils.
-- Im Profilbereich des Benutzermenüs führt „Dateien“ direkt über „Entwürfe“ zur selben Seite.
+- Im Profilbereich des Benutzermenüs führt „Dateien“ vor „Abmelden“ zur selben Seite.
 - Pro eigener Freigabe erscheint eine Zeile mit Dateiname, Erstellungsdatum und letzter Aktivität im Forum. Darunter stehen die sichtbaren eigenen Fundstellen.
-- Die Themenseite verwendet einen vorhandenen Plugin-Outlet. Der lokale Discourse-Core erhält einen Menü-Outlet vor „Entwürfe“.
+- Die Themenseite verwendet einen vorhandenen Plugin-Outlet. Das Benutzermenü verwendet die Plugin-API `addQuickAccessProfileItem`.
 
 ## Capabilities
 
@@ -21,4 +21,4 @@ Keine.
 
 ## Impact
 
-Die Änderung betrifft Office-Plugin, Profilnavigation und Benutzermenü. Die Auswertung nutzt die vorhandenen Beitragsdaten und Discourse-Leserechte. Der Menü-Outlet wird als lokaler Wiblio-Patch geführt und bei Core-Updates erneut geprüft.
+Die Änderung betrifft Office-Plugin, Profilnavigation und Benutzermenü. Die Auswertung nutzt die vorhandenen Beitragsdaten und Discourse-Leserechte. Die Umsetzung benötigt einen unveränderten Discourse-Core.

@@ -17,6 +17,7 @@ DiscourseNextcloudOffice::Engine.routes.draw do
         }
     get "draft-document-links" => "document_links#drafts"
     get "categories/:category_id/document-links" => "document_links#category"
+    get "categories/:category_id/document-counts" => "document_links#category_counts"
     get "categories/:category_id/documents" => "document_links#category_documents"
     get "posts/:post_id/office-attachments" => "operations#office_attachments"
     post "posts/:post_id/attachment-promotions" => "operations#create_attachment_promotion"

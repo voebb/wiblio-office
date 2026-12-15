@@ -38,6 +38,10 @@ after_initialize do
     end
   end
 
+  add_to_serializer(:site, :nextcloud_office_ready) do
+    DiscourseNextcloudOffice::Configuration.current.ready?
+  end
+
   add_to_serializer(:site, :nextcloud_office_origin) do
     DiscourseNextcloudOffice::Configuration.current.base_url
   end

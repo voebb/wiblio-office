@@ -7,6 +7,7 @@ import DModal from "discourse/ui-kit/d-modal";
 import { i18n } from "discourse-i18n";
 import { officeErrorMessage } from "../../lib/office-errors.js";
 import { promoteAttachment } from "../../lib/office-promotions.js";
+import OfficeFileFields from "../office-file-fields.gjs";
 
 export default class NextcloudOfficePromotion extends Component {
   @tracked error = null;
@@ -133,33 +134,11 @@ export default class NextcloudOfficePromotion extends Component {
                 {{/each}}
               </field.Control>
             </form.Field>
-            <form.Field
-              @format="full"
-              @name="file_name"
-              @title={{i18n "nextcloud_office.file_name"}}
-              @type="input"
-              @validation="required:trim"
-              as |field|
-            >
-              <field.Control
-                disabled={{this.saving}}
-                @after={{this.suffixFor draft.selector}}
-              />
-            </form.Field>
-            <form.Field
-              @description={{i18n "nextcloud_office.password_hint"}}
-              @format="full"
-              @name="share_password"
-              @title={{i18n "nextcloud_office.password"}}
-              @type="input"
-              as |field|
-            >
-              <field.Control
-                autocomplete="new-password"
-                disabled={{this.saving}}
-                @type="password"
-              />
-            </form.Field>
+            <OfficeFileFields
+              @extension={{this.suffixFor draft.selector}}
+              @form={{form}}
+              @saving={{this.saving}}
+            />
             <form.Actions>
               <form.Submit
                 @disabled={{this.saving}}

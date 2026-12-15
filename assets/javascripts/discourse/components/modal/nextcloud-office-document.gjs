@@ -14,6 +14,7 @@ import { officeDraftReference } from "../../lib/office-draft-reference.js";
 import { officeErrorMessage } from "../../lib/office-errors.js";
 import { officeFileStem } from "../../lib/office-file-name.js";
 import { standaloneOfficeUrl } from "../../lib/office-markdown.js";
+import OfficeFileFields from "../office-file-fields.gjs";
 
 export default class NextcloudOfficeDocument extends Component {
   @service appEvents;
@@ -163,34 +164,12 @@ export default class NextcloudOfficeDocument extends Component {
             @onSubmit={{this.submit}}
             as |form|
           >
-            <form.Field
-              @format="full"
-              @name="file_name"
-              @title={{i18n "nextcloud_office.file_name"}}
-              @type="input"
-              @validation="required:trim"
-              as |field|
-            >
-              <field.Control
-                autofocus
-                disabled={{this.saving}}
-                @after={{this.extension}}
-              />
-            </form.Field>
-            <form.Field
-              @description={{i18n "nextcloud_office.password_hint"}}
-              @format="full"
-              @name="share_password"
-              @title={{i18n "nextcloud_office.password"}}
-              @type="input"
-              as |field|
-            >
-              <field.Control
-                autocomplete="new-password"
-                disabled={{this.saving}}
-                @type="password"
-              />
-            </form.Field>
+            <OfficeFileFields
+              @autofocus={{true}}
+              @extension={{this.extension}}
+              @form={{form}}
+              @saving={{this.saving}}
+            />
             <form.Actions>
               <form.Submit
                 @disabled={{this.saving}}

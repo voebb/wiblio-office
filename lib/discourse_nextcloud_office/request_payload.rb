@@ -40,6 +40,22 @@ module ::DiscourseNextcloudOffice
       value
     end
 
+    def integer_param(key)
+      value = @params[key]
+      raise invalid_parameters unless value.is_a?(Integer) || value.is_a?(String)
+      raise invalid_parameters if value.is_a?(String) && !value.match?(/\A[0-9]{1,9}\z/)
+
+      integer = value.to_i
+      raise invalid_parameters unless integer.positive?
+      integer
+    end
+
+    def digest_param(key)
+      value = param_string(key)
+      raise invalid_parameters unless value.match?(/\A[0-9a-f]{64}\z/)
+      value
+    end
+
     def parse_file_type(allow:)
       value = param_string(:file_type)
       raise invalid_parameters if value != value.strip

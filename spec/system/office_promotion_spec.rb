@@ -15,7 +15,7 @@ RSpec.describe "Office attachment promotion" do
     Fabricate(
       :post,
       user: author,
-      raw: "Keep before.\n\n[Plan.docx|attachment](#{upload.short_url}) (32 Bytes)\n\nKeep after.",
+      raw: "Keep before.\n\n#{upload.to_markdown}\n\nKeep after.",
     )
   end
 

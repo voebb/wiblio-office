@@ -330,6 +330,50 @@ RSpec.describe DiscourseNextcloudOffice::DocumentLinksController do
     end
   end
 
+  describe "#category_counts" do
+    let(:path) { "/nextcloud-office/categories/#{category.id}/document-counts.json" }
+
+    it "requires a session and access to the parent" do
+      get path
+      expect(response.status).to eq(403)
+      sign_in(user)
+      private_parent = Fabricate(:private_category, group: Fabricate(:group))
+      get "/nextcloud-office/categories/#{private_parent.id}/document-counts.json"
+      expect(response.status).to eq(404)
+    end
+
+    it "counts each document once per visible child, including forum attachments" do
+      SiteSetting.authorized_extensions = "pdf|jpg|png"
+      sign_in(user)
+      child = Fabricate(:category, parent_category: category)
+      sibling = Fabricate(:category, parent_category: category)
+      hidden = Fabricate(:private_category, parent_category: category, group: Fabricate(:group))
+      child_topic = Fabricate(:topic, category: child)
+      [
+        topic,
+        child_topic,
+        child_topic,
+        Fabricate(:topic, category: sibling),
+        Fabricate(:topic, category: hidden),
+      ].each { |source| linked_post(topic: source, user:, raw: "[Shared](#{share})") }
+      upload = Fabricate(:upload, original_filename: "Minutes.pdf", extension: "pdf")
+      2.times { attachment_post(upload, topic: child_topic) }
+      linked_post(topic: child_topic, user:, raw: "[Hidden](#{origin}/s/not-shown)").update!(
+        hidden: true,
+      )
+      linked_post(
+        topic: Fabricate(:topic, category: child, visible: false),
+        user:,
+        raw: "[Unlisted](#{origin}/s/unlisted)",
+      )
+
+      get path
+
+      expect(response.status).to eq(200)
+      expect(response.parsed_body).to eq("counts" => { child.id.to_s => 2, sibling.id.to_s => 1 })
+    end
+  end
+
   describe "#category_documents" do
     it "uses distinct file names from unlabelled Office previews in the same post" do
       sign_in(user)
@@ -376,6 +420,42 @@ RSpec.describe DiscourseNextcloudOffice::DocumentLinksController do
         "title" => I18n.t("nextcloud_office.category_documents.filename_unavailable"),
         "file_type" => nil,
       )
+    end
+
+    context "when the system user shares a file" do
+      before do
+        sign_in(user)
+        SiteSetting.logo_small = Fabricate(:upload)
+        SiteSetting.logo_small_dark = Fabricate(:upload)
+        linked_post(topic: topic, user: Discourse.system_user, raw: share)
+      end
+
+      it "includes a dark logo only for the system avatar" do
+        SiteSetting.use_site_small_logo_as_system_avatar = true
+        linked_post(topic: topic, user: user, raw: share)
+
+        get "/nextcloud-office/categories/#{category.id}/documents.json"
+
+        authors = response.parsed_body.fetch("documents").sole.fetch("authors")
+        expect(authors).to contain_exactly(
+          {
+            "username" => Discourse.system_user.username,
+            "avatar_template" => Discourse.system_user.avatar_template,
+            "dark_avatar_template" => Discourse.store.cdn_url(SiteSetting.logo_small_dark.url),
+          },
+          { "username" => user.username, "avatar_template" => user.avatar_template },
+        )
+      end
+
+      it "keeps the normal avatar when the small logo is disabled" do
+        SiteSetting.use_site_small_logo_as_system_avatar = false
+
+        get "/nextcloud-office/categories/#{category.id}/documents.json"
+
+        author = response.parsed_body.fetch("documents").sole.fetch("authors").sole
+        expect(author).not_to have_key("dark_avatar_template")
+        expect(author.fetch("avatar_template")).to eq(Discourse.system_user.avatar_template)
+      end
     end
 
     it "includes only visible descendants when requested and keeps their category badges" do

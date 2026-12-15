@@ -1,13 +1,26 @@
-# Discourse Nextcloud Office
+# Wiblio Office
 
-Ein Discourse-Plugin, das Office-Dokumente aus dem Composer heraus in Nextcloud
-erstellt und hochgeladene Office-Dateien in bearbeitbare Nextcloud-Links
-überführt. Collabora wird über Nextcloud geöffnet.
+**Originator** · [Ralf Stockmann (@rstockm)](https://github.com/rstockm)
+hat das Original [Discourse Nextcloud Word](https://github.com/rstockm/discourse-nextcloud-word)
+entwickelt. Wiblio Office führt seine Arbeit unter der [MIT-Lizenz](LICENSE) weiter.
 
-Status: **Entwicklungs-MVP**. Erstellen, Hochladen, Wiederanlauf und
-Fehlerbehandlung sind lokal gegen synthetische Nextcloud-Antworten und in
-Chromium und auf einer Testinstanz geprüft. Der frühere Theme-/PHP-Weg wurde
-aus dem Repository entfernt; die dokumentierten Einschränkungen bleiben bestehen.
+Mit Wiblio Office erstellst du Dokumente, Tabellen und Präsentationen direkt
+im Discourse-Editor. Du kannst auch einen vorhandenen Office-Anhang nach
+Nextcloud übertragen und mit anderen in Collabora bearbeiten.
+
+**Entwicklungsstand** · Das Plugin ist ein MVP. Die [Prüfmatrix](docs/development/verification.md)
+beschreibt die getesteten Abläufe und ihre Grenzen.
+
+## Geteilte Dateien
+
+In einer Kategorie findest du unter **Geteilte Dateien** die Dateien aus
+Beiträgen, die du lesen darfst. Im eigenen Profil unter **Aktivität → Themen**
+siehst du, was du selbst geteilt hast.
+
+- **Öffnen** führt direkt zur Nextcloud-Freigabe.
+- Das Upload-Symbol kennzeichnet Anhänge im Forum (DOCX, XLSX, PPTX und PDF).
+- Verweisen mehrere Beiträge auf dieselbe Datei, stehen die Quellen zusammen
+  unter ihrem Namen. Das gilt auch für geschützte Wiblio-Handouts.
 
 ## Funktionen
 
@@ -54,6 +67,8 @@ Discourse-Rechten wäre Phase 2.
   (`authorized_extensions`), sonst lehnt das Plugin den Upload ab.
 
 ## Installation
+
+Der technische Plugin-Name in Discourse lautet `discourse-nextcloud-office`.
 
 1. Plugin über den zur Installation passenden Server-/Cloudron-Weg einrichten
    (siehe [Betrieb](docs/development/operations.md)); ein Git-Installationsdialog

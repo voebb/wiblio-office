@@ -207,13 +207,27 @@ sowie die Prüfung von Anmeldung, Sitzung und Assets. Der isolierte
 Office-Lauf bestand 302 Backend-Specs, darunter den neuen Log-Regressionstest.
 Ältere Logeinträge können Freigabetokens aus der Zeit vor der Korrektur enthalten.
 
-## Offene Nachweise
+## Team-Rollout am 12. Dezember 2026
 
-- Durchgängige Bearbeitung innerhalb des Collabora-Editors mit Screenreader.
-  Der physische Android-Test belegt Anmeldung und Zugang bis zum Editor.
-- Gehostete CI für den aktuellen Stand. Die öffentliche GitHub-Actions-API
-  meldete am 12. Dezember im eigenständigen Plugin-Upstream null Workflows
-  und null Läufe. In `wiblio-vm` liegt die Vorlage im Plugin-Unterordner.
-  Für einen gehosteten Lauf braucht es einen Workflow im vorgesehenen
-  Zielrepository, einen berechtigten Zugriff und die Veröffentlichungsfreigabe.
-- Produktivnachweis für Umstieg und Rücknahme an der Zielinstanz.
+Der geprüfte Team-Build war `core-788b2756cd8c8f704989d42719e5a7892d6f953904f8919a937860e9fcfa0946`.
+
+| Szenario | Nachweis | Status |
+| --- | --- | --- |
+| Team-Archiv mit Office | Der Export enthält den gepinnten Office-Git-Baum, seine Migrationen und gebauten Assets. 29 Tests für Team-Export und Release-Verwaltung bestanden. | grün |
+| Aktivierung und Wiederherstellung | In einem eigenen Docker-Projekt startete das bisherige Team-Image mit frischer Datenbank. Die Probe prüfte 30 Migrationen auf einer Kopie, die Wiederherstellung nach simuliertem Fehler und den Schutz vor einem manuellen Rückwechsel auf ein inkompatibles Schema. | grün |
+| Office im Team-Testimage | Die Testsitzung blieb gültig. Eine DOCX wurde über den Team-Container erstellt und anschließend bytegenau über die Nextcloud-Freigabe heruntergeladen. Die Probe nutzte einen eigenen synthetischen Nextcloud-Zugang über WireGuard. | grün |
+| Team-Freigabe und Liveprüfung | Dasselbe geprüfte Docker-Image aktiviert. Bestehende Team-Datenbank kopiert und migriert. HTTPS, anonymer Zugangsschutz, Anmeldung mit Testeinladung sowie Wiblio- und Office-JavaScript live geprüft. | grün |
+
+## Stand der Nachweise
+
+- Beim Rollout am 12. Dezember war der Office-Anschluss auf Team deaktiviert.
+  Der Test mit einer DOCX lief in der isolierten Testinstanz.
+- Der [Office-Workflow](../../.github/workflows/discourse-plugin.yml) reagiert auf
+  Pushes nach `main` und auf Pull Requests. Die Ergebnisse stehen in den
+  [GitHub-Actions-Läufen von Wiblio Office](https://github.com/voebb/wiblio-office/actions/workflows/discourse-plugin.yml).
+
+## Zurückgestellt
+
+- Bearbeitung innerhalb des Collabora-Editors mit Screenreader. Diese Prüfung
+  ist für dieses Review zurückgestellt. Der physische Android-Test belegt
+  Anmeldung und Zugang bis zum Editor.

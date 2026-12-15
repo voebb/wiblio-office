@@ -47,6 +47,40 @@ lässt die Nextcloud-Datei und alle Freigaben unverändert.
   Die englische [technische Referenz](../review/technical-reference.md)
   beschreibt den Stand des veröffentlichten Branches.
 
+## Gehostetes Wiblio Dev am 11. Dezember 2026
+
+Geprüft mit Discourse-Core `74b316cb`, Nextcloud 34.0.7 und Collabora CODE
+26.04.6.2. Die Browserprüfung lief mit zwei synthetischen Konten.
+
+- Das Konten-MCP stellte die Anmeldelinks bereit. Das Forums-MCP
+  `discourse_read_topic` bestätigte die Leserechte beider Konten. Der
+  nur für Admins sichtbare Beitrag wurde dem normalen Testkonto verweigert.
+- Im Wiblio-Composer wurde ein Word-Dokument vorbereitet, freigegeben und als
+  Link gepostet. Collabora speicherte eine Textänderung. Der Textmarker wurde
+  im anschließend über Nextcloud-WebDAV gelesenen DOCX bestätigt.
+- Das Kategorienmodal öffnete über den Button neben „Neues Thema“.
+  Die Ansicht mit Unterkategorien fasste einen Doppelverweis zusammen.
+  Beide Beitragslinks standen in derselben Zeile. Die Ansicht ohne
+  Unterkategorien zeigte nur den Hauptbeitrag. Das interne Dokument
+  erschien nur beim Admin-Konto. Die Navigation zum Beitrag schloss das Modal.
+- Im Dokumentenmodal verwendet „Name“ bei unbeschrifteten Links den
+  Dateinamen aus der Nextcloud-Vorschau. Wiblio entfernt das technische
+  UUID-Präfix. Wenn der Name weder über eine Linkbeschriftung noch über
+  die Vorschau verfügbar ist, steht dort „Dateiname unbekannt“.
+- Der Request-Test prüft zwei verschiedene Dateien im selben Beitrag.
+  Auf dem aktiven Dev-Build zeigte der Browser über ein temporäres Konto
+  die passenden Dateinamen mit und ohne Unterkategorien. Die Liste für
+  Admins enthielt zusätzlich das geschützte Dokument mit seinem Dateinamen.
+- Die Layoutprüfung mit Core `74b316cb` bestätigt das bis zu 800 Pixel
+  breite Modal auf Desktop. Die Quellen stehen in einer abgesetzten
+  Tabellenzeile über alle vier Spalten. Die Browserprüfung bei 1440,
+  1024, 768 und 320 CSS-Pixeln bestätigte die Ausrichtung auf Desktop,
+  die Kartenansicht auf Mobilgeräten und das Öffnen der verlinkten Beiträge.
+- Die kompilierten Styles des aktiven Dev-Builds wurden mit drei
+  Dokumenten im Browser geprüft. Im hellen und dunklen Design steht eine
+  Trennlinie unter dem Tabellenkopf und zwischen den Dokumentgruppen.
+  Die mobile Kartenansicht blieb bei 320 CSS-Pixeln ohne Überlauf.
+
 ## Live-Nachweise und Grenzen
 
 Auf einer getrennten Testinstanz mit synthetischen Dokumenten wurden

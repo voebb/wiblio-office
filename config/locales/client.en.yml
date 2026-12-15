@@ -7,6 +7,7 @@ en:
         back_to_topics: "Back to topics"
         empty: "You have not shared any files in visible posts yet."
       category_documents:
+        named_title: "Documents in %{name}"
         title: "Shared files"
         open: "Open"
         upload: "Uploaded to the forum"

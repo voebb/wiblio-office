@@ -2,30 +2,23 @@ import Component from "@glimmer/component";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import DButton from "discourse/ui-kit/d-button";
-import OfficeCategoryDocuments from "../../components/modal/office-category-documents.gjs";
 
 export default class OfficeCategoryDocumentsButton extends Component {
-  @service currentUser;
-  @service modal;
+  @service officeCategoryDocuments;
   @service router;
-  @service siteSettings;
 
   get showButton() {
     return (
-      this.siteSettings.nextcloud_office_enabled &&
-      this.currentUser &&
+      this.officeCategoryDocuments.available &&
       this.args.outletArgs.category?.id
     );
   }
 
   @action
   open() {
-    return this.modal.show(OfficeCategoryDocuments, {
-      model: {
-        categoryId: this.args.outletArgs.category.id,
-        includeSubcategories:
-          !this.router.currentRoute?.attributes?.noSubcategories,
-      },
+    return this.officeCategoryDocuments.open(this.args.outletArgs.category.id, {
+      includeSubcategories:
+        !this.router.currentRoute?.attributes?.noSubcategories,
     });
   }
 

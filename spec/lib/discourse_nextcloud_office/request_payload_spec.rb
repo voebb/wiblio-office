@@ -103,3 +103,42 @@ RSpec.describe DiscourseNextcloudOffice::TransferPayload do
     end
   end
 end
+
+RSpec.describe DiscourseNextcloudOffice::RequestPayload do
+  include OfficePayloadSpecHelpers
+
+  let(:digest) { "a" * 64 }
+  let(:revision) { { expected_version: "12", expected_raw_digest: digest, operation_key: "op-1" } }
+
+  def validate_both(**params)
+    promotion = { destination: "nextcloud", upload_id: "1", reference_selector: digest }
+    {
+      DiscourseNextcloudOffice::AttachmentPromotionPayload => promotion,
+      DiscourseNextcloudOffice::CollaborationEndPayload => {
+        url_digest: digest,
+      },
+    }.each { |klass, fields| yield klass.new(fields.merge(revision).merge(params)) }
+  end
+
+  it "accepts the same version and digest for both operations" do
+    ["12", 12].each do |value|
+      validate_both(expected_version: value) do |payload|
+        expect(payload.validate!.expected_version).to eq(12)
+        expect(payload.expected_raw_digest).to eq(digest)
+      end
+    end
+  end
+
+  it "rejects invalid versions and malformed raw digests for both operations" do
+    [nil, 0, -1, "1.5", "1a", "1234567890", [1]].each do |value|
+      validate_both(expected_version: value) do |payload|
+        expect_error("invalid_parameters") { payload.validate! }
+      end
+    end
+    [nil, "a" * 63, "g" * 64, [digest]].each do |value|
+      validate_both(expected_raw_digest: value) do |payload|
+        expect_error("invalid_parameters") { payload.validate! }
+      end
+    end
+  end
+end

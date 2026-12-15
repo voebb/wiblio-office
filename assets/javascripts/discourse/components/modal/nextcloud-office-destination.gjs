@@ -8,6 +8,7 @@ import DModal from "discourse/ui-kit/d-modal";
 import { i18n } from "discourse-i18n";
 import { officeErrorMessage } from "../../lib/office-errors.js";
 import { officeFileStem } from "../../lib/office-file-name.js";
+import OfficeFileFields from "../office-file-fields.gjs";
 
 function isNextcloud(destination) {
   return destination === "nextcloud";
@@ -156,33 +157,11 @@ export default class NextcloudOfficeDestination extends Component {
               </field.Control>
             </form.Field>
             {{#if (isNextcloud data.destination)}}
-              <form.Field
-                @format="full"
-                @name="file_name"
-                @title={{i18n "nextcloud_office.file_name"}}
-                @type="input"
-                @validation="required:trim"
-                as |field|
-              >
-                <field.Control
-                  disabled={{this.saving}}
-                  @after={{this.extension}}
-                />
-              </form.Field>
-              <form.Field
-                @description={{i18n "nextcloud_office.password_hint"}}
-                @format="full"
-                @name="share_password"
-                @title={{i18n "nextcloud_office.password"}}
-                @type="input"
-                as |field|
-              >
-                <field.Control
-                  autocomplete="new-password"
-                  disabled={{this.saving}}
-                  @type="password"
-                />
-              </form.Field>
+              <OfficeFileFields
+                @extension={{this.extension}}
+                @form={{form}}
+                @saving={{this.saving}}
+              />
             {{/if}}
             <form.Actions>
               <form.Submit

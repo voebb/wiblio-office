@@ -1,18 +1,19 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
+import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import { ajax } from "discourse/lib/ajax";
 import { shortDate } from "discourse/lib/formatter";
 import { eq } from "discourse/truth-helpers";
 import DButton from "discourse/ui-kit/d-button";
-import dAvatar from "discourse/ui-kit/helpers/d-avatar";
 import dCategoryBadge from "discourse/ui-kit/helpers/d-category-badge";
 import dFormatDate from "discourse/ui-kit/helpers/d-format-date";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import dLoadingSpinner from "discourse/ui-kit/helpers/d-loading-spinner";
 import { i18n } from "discourse-i18n";
 import { officeFileIcon } from "../lib/office-file-icon.js";
+import OfficeDocumentSharers from "./office-document-sharers.gjs";
 
 function isReply(source) {
   return source.post_number > 1;
@@ -131,11 +132,7 @@ export default class OfficeDocumentsList extends Component {
                     <span class="d-table__mobile-label">
                       {{i18n "nextcloud_office.category_documents.author"}}
                     </span>
-                    <span class="office-category-documents__avatars">
-                      {{#each document.authors key="username" as |author|}}
-                        {{dAvatar author imageSize="tiny" alt=true}}
-                      {{/each}}
-                    </span>
+                    <OfficeDocumentSharers @authors={{document.authors}} />
                   </td>
                 {{/if}}
                 <td class="d-table__cell --detail">

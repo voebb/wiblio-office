@@ -17,6 +17,10 @@ module ::DiscourseNextcloudOffice
                document_links.published(before: page_position(:before), category: visible_category)
     end
 
+    def category_counts
+      render json: { counts: document_links.category_counts(category: visible_category) }
+    end
+
     def category_documents
       render json:
                document_links.category_documents(
@@ -53,7 +57,7 @@ module ::DiscourseNextcloudOffice
 
     def document_cursor
       value = params[:before]
-      if value.is_a?(String) && value.match?(/\A[0-9]{1,18}-[01]-[0-9]{1,18}\z/)
+      if value.is_a?(String) && value.match?(/\A[0-9]{1,18}-[012]-[0-9]{1,18}\z/)
         return value.split("-").map(&:to_i)
       end
 

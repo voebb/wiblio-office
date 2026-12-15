@@ -47,6 +47,7 @@ RSpec.describe "Nextcloud Office secret hygiene" do
     get "/site.json"
     expect(response.status).to eq(200)
     expect(response.parsed_body["nextcloud_office_origin"]).to eq("https://cloud.example.com:444")
+    expect(response.parsed_body["nextcloud_office_ready"]).to eq(true)
     expect_no_canary(response.body)
   end
 
@@ -61,6 +62,7 @@ RSpec.describe "Nextcloud Office secret hygiene" do
       get "/site.json"
       expect(response.status).to eq(200)
       expect(response.parsed_body["nextcloud_office_origin"]).to be_nil
+      expect(response.parsed_body["nextcloud_office_ready"]).to eq(false)
       expect(response.body).not_to include("canary-user", "canary-password", "canary-path", "canary-query", "canary-fragment")
       get "/site/settings.json"
       expect(response.body).not_to include("nextcloud_office_base_url", "canary-user", "canary-password")

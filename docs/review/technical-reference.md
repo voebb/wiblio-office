@@ -359,7 +359,7 @@ redemption, a private topic, and opening a protected DOCX at 392 CSS pixels.
 With TalkBack active, native Android keyboard input opened the published share
 link and Android reported accessibility speech playback. The mobile browser
 exposed names for the password field and submit button. Screen-reader editing
-inside the Collabora document remains open. The Dev proxy and new request logs
+inside the Collabora document is deferred for this review. The Dev proxy and new request logs
 were also verified,
 including the 10 MiB WebDAV path and redaction of Nextcloud share tokens in
 Apache and Rails. Historical log entries predate these protections.

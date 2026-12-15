@@ -32,13 +32,9 @@ module ::DiscourseNextcloudOffice
       id = param_string(:upload_id)
       raise invalid_parameters unless id.match?(/\A[1-9][0-9]{0,17}\z/)
       @upload_id = id.to_i
-      selector = param_string(:reference_selector)
-      raise invalid_parameters unless selector.match?(/\A[0-9a-f]{64}\z/)
-      @reference_selector = selector
+      @reference_selector = digest_param(:reference_selector)
       @expected_version = integer_param(:expected_version)
-      digest = param_string(:expected_raw_digest)
-      raise invalid_parameters unless digest.match?(/\A[0-9a-f]{64}\z/)
-      @expected_raw_digest = digest
+      @expected_raw_digest = digest_param(:expected_raw_digest)
       @share_password = parse_share_password
       @operation_key = parse_operation_key
       self
@@ -65,18 +61,6 @@ module ::DiscourseNextcloudOffice
           format: @file_type,
         )
       self
-    end
-
-    private
-
-    def integer_param(key)
-      value = @params[key]
-      raise invalid_parameters unless value.is_a?(Integer) || value.is_a?(String)
-      raise invalid_parameters if value.is_a?(String) && !value.match?(/\A[0-9]{1,9}\z/)
-
-      integer = value.to_i
-      raise invalid_parameters unless integer.positive?
-      integer
     end
   end
 end

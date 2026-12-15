@@ -8,7 +8,7 @@ module ::DiscourseNextcloudOffice
       @guardian = guardian
       @visible_posts = visible_posts
       @paths = {}
-      @roots = {}
+      @references = {}
       @files = {}
       return unless defined?(::ZlbCommunity::CommunityHandout) && SiteSetting.zlb_community_enabled
 
@@ -35,47 +35,79 @@ module ::DiscourseNextcloudOffice
       posts.where(id: @paths.values.map(&:last).uniq).or(posts.where(id: linked.select(:post_id)))
     end
 
-    def each_reference(post)
-      return if @paths.empty? || !post.cooked.to_s.include?("/handouts/")
+    def preload(posts)
+      return if @paths.empty?
+      @references = posts.to_h { |post| [post.id, references_for(post)] }
+      pending = @references.values.flatten(1).uniq.reject { |key| @files.key?(key) }
+      return if pending.empty?
 
-      category = post.topic.category
-      root_id = category.category_community_group ? category.id : category.parent_category_id
-      links(post)
+      roots = Category.includes(:community_group).where(id: pending.map(&:first)).index_by(&:id)
+      sources = posts.index_by(&:id)
+      # A re-share may point outside the current category, author or batch.
+      missing = pending.map(&:last).uniq - sources.keys
+      if missing.present?
+        @visible_posts
+          .includes(topic: category_preload)
+          .where(id: missing)
+          .each do |source|
+            next unless @guardian.can_see?(source)
+            sources[source.id] = source
+            @references[source.id] = references_for(source)
+          end
+      end
+
+      originals =
+        pending.filter_map do |key|
+          @files[key] = nil
+          root_id, source_id = key
+          next unless roots[root_id] && @references[source_id]&.include?(key)
+          [roots.fetch(root_id), sources.fetch(source_id)]
+        end
+      @files.merge!(filenames(originals))
+    end
+
+    def each_reference(post)
+      @references
+        .fetch(post.id, [])
         .sort_by(&:last)
-        .reverse_each do |root, source_id|
-          next if root != root_id
-          key = [root, source_id]
-          @files[key] = authorized_file(root, source_id) unless @files.key?(key)
-          yield @files[key], source_id if @files[key]
+        .reverse_each do |key|
+          name = @files[key]
+          next if name.blank?
+          source_id = key.last
+          yield({ reference_id: "handout-#{source_id}", handout: name }, source_id)
         end
     end
 
     private
 
-    def links(post)
+    def references_for(post)
+      return [] if post.cooked.to_s.exclude?("/handouts/")
+      category = post.topic.category
+      return [] unless category
+      root_id = category.category_community_group ? category.id : category.parent_category_id
       fragment = Nokogiri::HTML5.fragment(post.cooked.to_s)
       fragment.css("aside.quote, blockquote, .elided, pre, code").remove
-      fragment.css("a[href]").filter_map { |anchor| @paths[anchor["href"]] }.uniq
+      fragment
+        .css("a[href]")
+        .filter_map do |anchor|
+          key = @paths[anchor["href"]]
+          key if key && key.first == root_id
+        end
+        .uniq
     end
 
-    def authorized_file(root_id, source_id)
-      source = @visible_posts.includes(topic: :category).find_by(id: source_id)
-      unless source && @guardian.can_see?(source) && links(source).include?([root_id, source_id])
-        return
-      end
-
-      root = @roots[root_id] ||= Category.includes(:community_group).find_by(id: root_id)
-      return unless root
+    def filenames(originals)
       handouts = ::ZlbCommunity::CommunityHandout
-      filename =
-        if handouts.respond_to?(:filename)
-          handouts.filename(root, source, @guardian)
-        else
-          handouts.read(root, source, @guardian).first
+      return handouts.filenames(originals, @guardian) if handouts.respond_to?(:filenames)
+
+      # Compatibility with Wiblio versions that only support individual reads.
+      originals
+        .filter_map do |root, source|
+          [[root.id, source.id], handouts.read(root, source, @guardian).first]
+        rescue Discourse::NotFound
+          nil
         end
-      { reference_id: "handout-#{source_id}", handout: filename }
-    rescue Discourse::NotFound
-      nil
+        .to_h
     end
   end
 end

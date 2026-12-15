@@ -157,10 +157,11 @@ module ::DiscourseNextcloudOffice
     end
 
     def apply_revision!(promotion, user, post, entry, result, payload)
-      post.reload
-      user.reload if SiteSetting.nextcloud_office_category_moderators_only
-      authorize!(user, post)
-      authorize_source!(user, entry.upload.reload)
+      # A remote transfer may outlast the actor's current edit permissions.
+      User.uncached do
+        authorize!(user.reload, post.reload)
+        authorize_source!(user, entry.upload.reload)
+      end
       verify_post!(post, payload)
 
       raw = post.raw.to_s

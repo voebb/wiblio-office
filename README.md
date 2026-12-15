@@ -30,7 +30,10 @@ keinen zusätzlichen Zugriff. Office funktioniert auch ohne Wiblio.
 Die Rechteauskunft in Wiblio prüft am konkreten Beitrag, ob das Konto
 Office-Aktionen ausführen darf. Zum Bearbeiten gelten die Office-Regeln
 und die Bearbeitungsrechte in Discourse. Eine Nextcloud-Freigabe
-hat eigene Zugriffsregeln.
+hat eigene Zugriffsregeln. Wenn ein Anhang nach Nextcloud übertragen
+wird, prüft Office die Rechte vor dem Ersetzen des Anhangs im Beitrag
+erneut. Bei zwischenzeitlichem Rechteentzug bleibt der Beitrag
+unverändert. Eine bereits übertragene Kopie kann in Nextcloud verbleiben.
 
 ## Funktionen
 

@@ -125,6 +125,44 @@ RSpec.describe DiscourseNextcloudOffice::DocumentLinksController do
       expect(response.parsed_body.fetch("counts")[child.id.to_s]).to eq(1)
     end
 
+    it "batches protected originals from separate children even when only their re-shares are listed" do
+      root_topic = Fabricate(:topic, category: root, user:)
+      share = Fabricate(:post, topic: root_topic, user:, cooked: post.cooked)
+      TopicLink.extract_from(share)
+      count_queries =
+        lambda do |expected|
+          documents =
+            DiscourseNextcloudOffice::DocumentLinks.new(
+              base_url: SiteSetting.nextcloud_office_base_url,
+              guardian: Guardian.new(User.find(user.id)),
+            )
+          result = nil
+          queries =
+            ActiveRecord::Base.uncached do
+              track_sql_queries do
+                result =
+                  documents.category_documents(
+                    category: root,
+                    before: nil,
+                    include_subcategories: false,
+                  )
+              end
+            end
+          expect(result[:documents].size).to eq(expected)
+          queries.size
+        end
+      count_queries.call(1)
+      one = count_queries.call(1)
+      8.times do |index|
+        sibling = Fabricate(:private_category, parent_category: root, group: members)
+        source = Fabricate(:post, topic: Fabricate(:topic, category: sibling, user:), user:)
+        add_handout(source, "File-#{index}.pdf")
+        copy = Fabricate(:post, topic: root_topic, user:, cooked: source.cooked)
+        TopicLink.extract_from(copy)
+      end
+      expect(count_queries.call(9)).to eq(one)
+    end
+
     it "keeps pagination stable across two private attachments" do
       sign_in(user)
       add_handout(Fabricate(:post, topic:, user:), "Plan.docx")

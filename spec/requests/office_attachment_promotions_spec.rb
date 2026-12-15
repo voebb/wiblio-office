@@ -123,6 +123,33 @@ RSpec.describe "Office attachment promotions" do
     end
   end
 
+  it "rechecks the author after a transfer even without moderator-only mode" do
+    SiteSetting.nextcloud_office_category_moderators_only = false
+    upload = native_upload
+    article = publish(upload)
+    selector = entries_for(article).first.fetch("selector")
+    original = article.raw
+    allow(DiscourseNextcloudOffice::OperationRunner).to receive(
+      :new,
+    ).and_wrap_original do |build, *args|
+      runner = build.call(*args)
+      allow(runner).to receive(:run).and_wrap_original do |run, **params|
+        result = run.call(**params)
+        User.find(author.id).update!(suspended_till: 1.day.from_now)
+        result
+      end
+      runner
+    end
+
+    promote(article, upload, selector)
+    expect(@office_files.size).to eq(1)
+    expect(response.status).to eq(404)
+    expect(article.reload.raw).to eq(original)
+    expect(DiscourseNextcloudOffice::AttachmentPromotion.find_by!(post: article).state).to eq(
+      "remote_verified",
+    )
+  end
+
   it "lists office references only for the author and staff" do
     upload = native_upload
     post = publish(upload)

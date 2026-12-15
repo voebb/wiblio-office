@@ -112,9 +112,9 @@ module ::DiscourseNextcloudOffice
               .order(id: :desc)
               .group_by(&:target_id)
 
-          batch.each do |post|
-            next unless @guardian.can_see?(post)
-
+          visible = batch.select { |post| @guardian.can_see?(post) }
+          handouts.preload(visible)
+          visible.each do |post|
             handouts.each_reference(post) do |handout, source_id|
               yield handout, post, [post.id, 2, source_id]
             end

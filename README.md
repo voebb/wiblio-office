@@ -22,6 +22,16 @@ siehst du, was du selbst geteilt hast.
 - Verweisen mehrere Beiträge auf dieselbe Datei, stehen die Quellen zusammen
   unter ihrem Namen. Das gilt auch für geschützte Wiblio-Handouts.
 
+Für ein geschütztes Wiblio-Handout prüft Office den ursprünglichen Beitrag
+und die zugehörige Community. Eine Unterkategorie mit eigener Community
+führt ihre eigenen Handouts. Ein Link in einer anderen Community gibt
+keinen zusätzlichen Zugriff. Office funktioniert auch ohne Wiblio.
+
+Die Rechteauskunft in Wiblio prüft am konkreten Beitrag, ob das Konto
+Office-Aktionen ausführen darf. Zum Bearbeiten gelten die Office-Regeln
+und die Bearbeitungsrechte in Discourse. Eine Nextcloud-Freigabe
+hat eigene Zugriffsregeln.
+
 ## Funktionen
 
 Englische Review-Unterlagen: [Funktionsleitfaden mit Klickstrecken](docs/review/functional-guide.md)

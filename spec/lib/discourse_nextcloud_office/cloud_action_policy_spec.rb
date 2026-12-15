@@ -33,6 +33,24 @@ RSpec.describe DiscourseNextcloudOffice::CloudActionPolicy do
     end
   end
 
+  describe "#can_modify_post?" do
+    it "requires the supplied topic and guardian to match the post and account" do
+      second = Fabricate(:topic, category:)
+      expect(described_class.new(admin).can_modify_post?(post, topic: second)).to eq(false)
+      mismatched = described_class.new(admin, guardian: Guardian.new(author))
+      expect(mismatched.can_modify_post?(post)).to eq(false)
+      expect(mismatched.can_reply?(topic)).to eq(false)
+    end
+
+    it "checks the account state even when category moderation is optional" do
+      SiteSetting.nextcloud_office_category_moderators_only = false
+      author.update!(active: false)
+      expect(described_class.new(author).can_modify_post?(post)).to eq(false)
+      author.update!(active: true, suspended_till: 1.day.from_now)
+      expect(described_class.new(author).can_modify_post?(post)).to eq(false)
+    end
+  end
+
   it "looks at the actual category after a topic moves" do
     topic.update!(category: Fabricate(:category))
 

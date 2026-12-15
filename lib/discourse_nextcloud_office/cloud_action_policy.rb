@@ -12,7 +12,7 @@ module ::DiscourseNextcloudOffice
     end
 
     def can_modify_post?(post, topic: post&.topic)
-      return false unless @user && post
+      return false unless active_account? && post && topic && post.topic_id == topic.id
 
       eligible =
         if SiteSetting.nextcloud_office_category_moderators_only
@@ -26,8 +26,12 @@ module ::DiscourseNextcloudOffice
 
     private
 
+    def active_account?
+      @user&.active? && !@user.suspended? && @guardian.user == @user
+    end
+
     def restricted_topic_allowed?(topic)
-      return false unless @user&.active? && !@user.suspended?
+      return false unless active_account?
       return false unless topic && !topic.deleted_at && !topic.private_message?
       return false if topic.shared_draft
 

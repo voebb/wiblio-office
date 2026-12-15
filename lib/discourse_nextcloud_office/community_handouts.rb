@@ -23,6 +23,12 @@ module ::DiscourseNextcloudOffice
         end
     end
 
+    # Keep Office independent of Wiblio when no protected sources exist.
+    # Loading the links per batch avoids a lookup per re-shared document.
+    def category_preload
+      @paths.empty? ? :category : { category: :category_community_group }
+    end
+
     def candidates(posts)
       return posts.none if @paths.empty?
       linked = TopicLink.where(url: @paths.keys, quote: false, reflection: false)
@@ -33,7 +39,7 @@ module ::DiscourseNextcloudOffice
       return if @paths.empty? || !post.cooked.to_s.include?("/handouts/")
 
       category = post.topic.category
-      root_id = category.parent_category_id || category.id
+      root_id = category.category_community_group ? category.id : category.parent_category_id
       links(post)
         .sort_by(&:last)
         .reverse_each do |root, source_id|
@@ -59,7 +65,14 @@ module ::DiscourseNextcloudOffice
       end
 
       root = @roots[root_id] ||= Category.includes(:community_group).find_by(id: root_id)
-      filename, = ::ZlbCommunity::CommunityHandout.read(root, source, @guardian)
+      return unless root
+      handouts = ::ZlbCommunity::CommunityHandout
+      filename =
+        if handouts.respond_to?(:filename)
+          handouts.filename(root, source, @guardian)
+        else
+          handouts.read(root, source, @guardian).first
+        end
       { reference_id: "handout-#{source_id}", handout: filename }
     rescue Discourse::NotFound
       nil

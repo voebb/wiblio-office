@@ -102,6 +102,29 @@ RSpec.describe DiscourseNextcloudOffice::DocumentLinksController do
       expect(response.parsed_body.fetch("documents")).to be_empty
     end
 
+    it "isolates handouts and re-shares when a child becomes its own community" do
+      root_post = Fabricate(:post, topic: Fabricate(:topic, category: root, user:), user:)
+      add_handout(root_post, "Parent.pdf")
+      reference = Fabricate(:post, topic:, user:, cooked: root_post.cooked)
+      TopicLink.extract_from(reference)
+      readers.add(user)
+      child.custom_fields[ZlbCommunity::COMMUNITY_GROUP_ID] = readers.id
+      child.save!
+      ZlbCommunity::SyncCommunityGroup.on_category_changed(child)
+      child.reload
+      local = Fabricate(:post, topic:, user:)
+      local_path = "/zlb-community/c/#{child.id}/handouts/#{local.id}"
+      ZlbCommunity::CommunityHandout.store!(child, local, "Child.pdf", "synthetic child")
+      local.update!(cooked: %(<p><a href="#{local_path}">Child.pdf</a></p>))
+
+      sign_in(user)
+      get "/nextcloud-office/categories/#{child.id}/documents.json"
+      expect(response.status).to eq(200)
+      expect(response.parsed_body.fetch("documents").pluck("title")).to eq(["Child.pdf"])
+      get counts
+      expect(response.parsed_body.fetch("counts")[child.id.to_s]).to eq(1)
+    end
+
     it "keeps pagination stable across two private attachments" do
       sign_in(user)
       add_handout(Fabricate(:post, topic:, user:), "Plan.docx")

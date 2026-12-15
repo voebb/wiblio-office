@@ -101,7 +101,7 @@ module ::DiscourseNextcloudOffice
         posts.where(id: links.select(:post_id)).or(posts.where(id: uploads.select(:target_id)))
       referenced_posts = referenced_posts.or(handouts.candidates(posts))
       referenced_posts
-        .includes(:user, topic: :category)
+        .includes(:user, topic: handouts.category_preload)
         .find_in_batches(batch_size: 100, order: :desc) do |batch|
           post_ids = batch.map(&:id)
           links_by_post = links.where(post_id: post_ids).order(id: :desc).group_by(&:post_id)

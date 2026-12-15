@@ -36,9 +36,7 @@ RSpec.describe DiscourseNextcloudOffice do
   end
 
   describe "parameter filtering" do
-    let(:filter) do
-      ActiveSupport::ParameterFilter.new(Rails.application.config.filter_parameters)
-    end
+    let(:filter) { ActiveSupport::ParameterFilter.new(Rails.application.config.filter_parameters) }
 
     it "filters Office credentials in logged parameters" do
       filtered =
@@ -59,7 +57,7 @@ RSpec.describe DiscourseNextcloudOffice do
           "nextcloud_office" => {
             "items" => [{ "share_password" => "nested-canary" }],
           },
-          "share_password" => ["first-canary", "second-canary"],
+          "share_password" => %w[first-canary second-canary],
         )
 
       expect(filtered.to_s).not_to include("canary")
@@ -68,7 +66,8 @@ RSpec.describe DiscourseNextcloudOffice do
 
   describe "error objects" do
     it "carries only the error code in the exception message" do
-      error = DiscourseNextcloudOffice::RequestError.new(:not_configured, status: :service_unavailable)
+      error =
+        DiscourseNextcloudOffice::RequestError.new(:not_configured, status: :service_unavailable)
 
       expect(error.message).to eq("not_configured")
       expect(error.inspect).not_to include(canary_password)

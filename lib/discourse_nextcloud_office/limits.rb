@@ -26,14 +26,20 @@ module ::DiscourseNextcloudOffice
       return if content_length.blank?
       return if content_length.to_i <= max_body_bytes(multipart: multipart)
 
-      raise ::DiscourseNextcloudOffice::RequestError.new(:request_too_large, status: :payload_too_large)
+      raise ::DiscourseNextcloudOffice::RequestError.new(
+              :request_too_large,
+              status: :payload_too_large,
+            )
     end
 
     def assert_office_file_size!(file)
       size = file.tempfile.size
       return if size <= max_file_bytes
 
-      raise ::DiscourseNextcloudOffice::RequestError.new(:file_too_large, status: :payload_too_large)
+      raise ::DiscourseNextcloudOffice::RequestError.new(
+              :file_too_large,
+              status: :payload_too_large,
+            )
     end
 
     def assert_upload_allowed!(format, user:)

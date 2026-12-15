@@ -58,18 +58,49 @@ module OfficePackageHelpers
       crc = Zlib.crc32(data)
       offset = locals.bytesize
       locals << [
-        0x04034b50, 20, 0, 0, 0, 0x21, crc, data.bytesize, data.bytesize, name.bytesize, 0,
+        0x04034b50,
+        20,
+        0,
+        0,
+        0,
+        0x21,
+        crc,
+        data.bytesize,
+        data.bytesize,
+        name.bytesize,
+        0,
       ].pack("VvvvvvVVVvv") << name << data
       centrals << [
-        0x02014b50, 0x0314, 20, 0, 0, 0, 0x21, crc, data.bytesize, data.bytesize, name.bytesize,
-        0, 0, 0, 0, entry.fetch(:mode, 0o100644) << 16, offset,
+        0x02014b50,
+        0x0314,
+        20,
+        0,
+        0,
+        0,
+        0x21,
+        crc,
+        data.bytesize,
+        data.bytesize,
+        name.bytesize,
+        0,
+        0,
+        0,
+        0,
+        entry.fetch(:mode, 0o100644) << 16,
+        offset,
       ].pack("VvvvvvvVVVvvvvvVV") << name
     end
 
-    eocd =
-      [0x06054b50, 0, 0, entries.size, entries.size, centrals.bytesize, locals.bytesize, 0].pack(
-        "VvvvvVVv",
-      )
+    eocd = [
+      0x06054b50,
+      0,
+      0,
+      entries.size,
+      entries.size,
+      centrals.bytesize,
+      locals.bytesize,
+      0,
+    ].pack("VvvvvVVv")
 
     File.binwrite(path, locals + centrals + eocd)
     path

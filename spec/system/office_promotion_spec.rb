@@ -12,11 +12,7 @@ RSpec.describe "Office attachment promotion" do
     end
   end
   let(:post) do
-    Fabricate(
-      :post,
-      user: author,
-      raw: "Keep before.\n\n#{upload.to_markdown}\n\nKeep after.",
-    )
+    Fabricate(:post, user: author, raw: "Keep before.\n\n#{upload.to_markdown}\n\nKeep after.")
   end
 
   before do
@@ -50,7 +46,10 @@ RSpec.describe "Office attachment promotion" do
     expect(SiteSetting.default_theme_id).to eq(Theme.foundation_theme.id)
     sign_in(author)
     open_promotion_dialog
-    expect(page).to have_css("meta[name='discourse_theme_id'][content='#{Theme.foundation_theme.id}']", visible: :all)
+    expect(page).to have_css(
+      "meta[name='discourse_theme_id'][content='#{Theme.foundation_theme.id}']",
+      visible: :all,
+    )
 
     [[1440, 1000], [1024, 900], [768, 1024], [320, 800]].each do |width, height|
       page.current_window.resize_to(width, height)
@@ -123,7 +122,9 @@ RSpec.describe "Office attachment promotion" do
       open_promotion_dialog
       find('.nextcloud-office-promotion button[type="submit"]').click
 
-      expect(page).to have_css(".nextcloud-office-promotion a[href^='https://cloud.example.com/s/']")
+      expect(page).to have_css(
+        ".nextcloud-office-promotion a[href^='https://cloud.example.com/s/']",
+      )
     end
 
     it "does not offer the cloud action to the author without a moderation group" do

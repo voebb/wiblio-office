@@ -57,9 +57,7 @@ module ::DiscourseNextcloudOffice
 
     def delete_private_draft!(path, etag:)
       response = @client.delete(remote_path(path), headers: { "If-Match" => etag })
-      if ![204, 404].include?(response.status)
-        raise NextcloudError.new(:draft_deletion_unconfirmed)
-      end
+      raise NextcloudError.new(:draft_deletion_unconfirmed) if ![204, 404].include?(response.status)
     end
 
     private

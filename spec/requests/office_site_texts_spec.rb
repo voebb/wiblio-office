@@ -17,11 +17,7 @@ RSpec.describe "Office overlay site texts" do
       "onebox.source" => "js.nextcloud_office.onebox.source",
       "onebox.claim" => "js.nextcloud_office.onebox.claim",
     }.each do |query, expected_key|
-      get "/admin/customize/site_texts.json",
-          params: {
-            q: query,
-            locale: "en",
-          }
+      get "/admin/customize/site_texts.json", params: { q: query, locale: "en" }
 
       expect(response.status).to eq(200)
       ids = response.parsed_body["site_texts"].map { |entry| entry["id"] }

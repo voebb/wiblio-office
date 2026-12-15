@@ -21,9 +21,7 @@ RSpec.describe TopicsController do
 
   def read_flags(*posts)
     queries =
-      track_sql_queries do
-        get "/t/#{topic.id}/posts.json", params: { post_ids: posts.map(&:id) }
-      end
+      track_sql_queries { get "/t/#{topic.id}/posts.json", params: { post_ids: posts.map(&:id) } }
     expect(response.status).to eq(200)
     flags = response.parsed_body.dig("post_stream", "posts").index_by { |entry| entry["id"] }
     office_queries = queries.count { |sql| sql.include?("LOWER(uploads.extension)") }
@@ -46,7 +44,9 @@ RSpec.describe TopicsController do
 
       expect([one_count, many_count]).to eq([1, 1])
       expect(one.fetch(eligible.id)["nextcloud_office_promotable"]).to eq(true)
-      expect(many.select { |_id, entry| entry["nextcloud_office_promotable"] }.keys).to eq([eligible.id])
+      expect(many.select { |_id, entry| entry["nextcloud_office_promotable"] }.keys).to eq(
+        [eligible.id],
+      )
     end
 
     it "uses one Office lookup for one or twenty posts and only flags current references" do

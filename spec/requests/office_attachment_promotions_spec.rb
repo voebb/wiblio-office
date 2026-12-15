@@ -560,12 +560,12 @@ RSpec.describe "Office attachment promotions" do
     promote(post, upload, selector)
     first = response.parsed_body
     version = post.reload.version
-    token = DiscourseNextcloudOffice::OfficeUrl.token_for(
-      first["url"],
-      base_url: SiteSetting.nextcloud_office_base_url,
-    )
-    direct_url =
-      "https://cloud.example.com/index.php/apps/richdocuments/public?shareToken=#{token}"
+    token =
+      DiscourseNextcloudOffice::OfficeUrl.token_for(
+        first["url"],
+        base_url: SiteSetting.nextcloud_office_base_url,
+      )
+    direct_url = "https://cloud.example.com/index.php/apps/richdocuments/public?shareToken=#{token}"
     promotion = DiscourseNextcloudOffice::AttachmentPromotion.find_by!(post_id: post.id)
     promotion.update_columns(
       encrypted_result:

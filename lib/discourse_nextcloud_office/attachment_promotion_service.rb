@@ -23,7 +23,12 @@ module ::DiscourseNextcloudOffice
         end
       end
     rescue Timeout::Error
-      raise RequestError.new(:operation_unknown, status: :gateway_timeout, diagnostic_code: :operation_timeout), cause: nil
+      raise RequestError.new(
+              :operation_unknown,
+              status: :gateway_timeout,
+              diagnostic_code: :operation_timeout,
+            ),
+            cause: nil
     rescue NextcloudError => error
       code = error.error_code == "file_conflict" ? :operation_conflict : :operation_unknown
       status = code == :operation_conflict ? :conflict : :bad_gateway
@@ -266,9 +271,7 @@ module ::DiscourseNextcloudOffice
       token = OfficeUrl.token_for(url, base_url: base_url)
       return post.raw.to_s.include?(url) if token.blank?
 
-      OfficeUrl.extract(post.raw.to_s, base_url: base_url).any? do |entry|
-        entry[:token] == token
-      end
+      OfficeUrl.extract(post.raw.to_s, base_url: base_url).any? { |entry| entry[:token] == token }
     end
 
     def verify_post!(post, payload)
@@ -281,7 +284,14 @@ module ::DiscourseNextcloudOffice
 
     def authorize!(user, post)
       unless self.class.authorizes?(user, post)
-        code = SiteSetting.nextcloud_office_category_moderators_only ? :cloud_action_not_allowed : :promotion_not_available
+        code =
+          (
+            if SiteSetting.nextcloud_office_category_moderators_only
+              :cloud_action_not_allowed
+            else
+              :promotion_not_available
+            end
+          )
         raise RequestError.new(code, status: :not_found)
       end
     end

@@ -70,11 +70,7 @@ RSpec.describe "Office document operations" do
 
     it "allows an admin without a moderation group to use the multipart route only with a topic" do
       sign_in(admin)
-      params = {
-        file_name: "Plan.docx",
-        file_type: "docx",
-        operation_key: "admin-multipart",
-      }
+      params = { file_name: "Plan.docx", file_type: "docx", operation_key: "admin-multipart" }
       path = "/nextcloud-office/transfers.json"
       file = office_fixture_path("upload.docx")
 
@@ -99,9 +95,7 @@ RSpec.describe "Office document operations" do
       body = response.parsed_body
       expect(body["success"]).to eq(true)
       expect(body["file_name"]).to eq("Plan.#{format}")
-      expect(body["url"]).to start_with(
-        "https://cloud.example.com/s/",
-      )
+      expect(body["url"]).to start_with("https://cloud.example.com/s/")
       expect(response.headers["Cache-Control"]).to include("no-store")
     end
     expect(@office_files.keys.grep(/-Plan\.(docx|xlsx|pptx)\z/).size).to eq(3)

@@ -34,12 +34,14 @@ module ::DiscourseNextcloudOffice
 
       category = post.topic.category
       root_id = category.parent_category_id || category.id
-      links(post).sort_by(&:last).reverse_each do |root, source_id|
-        next if root != root_id
-        key = [root, source_id]
-        @files[key] = authorized_file(root, source_id) unless @files.key?(key)
-        yield @files[key], source_id if @files[key]
-      end
+      links(post)
+        .sort_by(&:last)
+        .reverse_each do |root, source_id|
+          next if root != root_id
+          key = [root, source_id]
+          @files[key] = authorized_file(root, source_id) unless @files.key?(key)
+          yield @files[key], source_id if @files[key]
+        end
     end
 
     private
@@ -52,7 +54,9 @@ module ::DiscourseNextcloudOffice
 
     def authorized_file(root_id, source_id)
       source = @visible_posts.includes(topic: :category).find_by(id: source_id)
-      return unless source && @guardian.can_see?(source) && links(source).include?([root_id, source_id])
+      unless source && @guardian.can_see?(source) && links(source).include?([root_id, source_id])
+        return
+      end
 
       root = @roots[root_id] ||= Category.includes(:community_group).find_by(id: root_id)
       filename, = ::ZlbCommunity::CommunityHandout.read(root, source, @guardian)

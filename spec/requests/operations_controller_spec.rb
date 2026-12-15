@@ -44,9 +44,7 @@ RSpec.describe DiscourseNextcloudOffice::OperationsController do
   def expect_created
     expect(response.status).to eq(200)
     expect(response.parsed_body["success"]).to eq(true)
-    expect(response.parsed_body["url"]).to start_with(
-      "https://cloud.example.com/s/",
-    )
+    expect(response.parsed_body["url"]).to start_with("https://cloud.example.com/s/")
     expect(response.headers["Cache-Control"]).to include("no-store")
   end
 

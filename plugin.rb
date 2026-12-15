@@ -20,7 +20,10 @@ Rails.application.config.filter_parameters << proc do |_key, value|
   decoded = URI::DEFAULT_PARSER.unescape(value)
   next unless decoded.valid_encoding? && decoded.include?("https://")
 
-  if DiscourseNextcloudOffice::OfficeUrl.candidates(decoded, SiteSetting.nextcloud_office_base_url).any?
+  if DiscourseNextcloudOffice::OfficeUrl.candidates(
+       decoded,
+       SiteSetting.nextcloud_office_base_url,
+     ).any?
     value.replace(ActiveSupport::ParameterFilter::FILTERED)
   end
 end
@@ -89,8 +92,15 @@ after_initialize do
     next false if !SiteSetting.nextcloud_office_enabled
     user = scope.respond_to?(:user) ? scope.user : scope
     next false if user.nil?
-    authorized = topic_view&.preloaded_post_data(DiscourseNextcloudOffice::PLUGIN_NAME)&.dig(:authorized)
-    next false unless authorized ? authorized.include?(object.id) : DiscourseNextcloudOffice::AttachmentPromotionService.authorizes?(user, object)
+    authorized =
+      topic_view&.preloaded_post_data(DiscourseNextcloudOffice::PLUGIN_NAME)&.dig(:authorized)
+    unless if authorized
+             authorized.include?(object.id)
+           else
+             DiscourseNextcloudOffice::AttachmentPromotionService.authorizes?(user, object)
+           end
+      next false
+    end
 
     DiscourseNextcloudOffice::OfficeUrl.linked?(
       object.raw.to_s,

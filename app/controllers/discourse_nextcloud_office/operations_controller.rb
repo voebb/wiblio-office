@@ -38,7 +38,8 @@ module ::DiscourseNextcloudOffice
 
     def prepare_draft
       draft = draft_lifecycle
-      payload = DocumentPayload.new(composer_payload_params.except(:draft_key, :protected_share)).validate!
+      payload =
+        DocumentPayload.new(composer_payload_params.except(:draft_key, :protected_share)).validate!
       raise RequestError.new(:invalid_parameters, status: :bad_request) if payload.share_password
       with_template(payload) { |source| render json: draft.prepare(payload, source) }
     end
@@ -74,9 +75,9 @@ module ::DiscourseNextcloudOffice
       render json:
                OperationRunner.new(configuration).run(
                  user: current_user,
-                  payload: payload,
-                  source: payload.file.tempfile,
-                  target: target,
+                 payload: payload,
+                 source: payload.file.tempfile,
+                 target: target,
                )
     end
 
@@ -99,15 +100,18 @@ module ::DiscourseNextcloudOffice
                  OperationRunner.new(configuration).run(
                    user: current_user,
                    payload: payload,
-                    source: source,
-                    verify_content: true,
-                    target: target,
+                   source: source,
+                   verify_content: true,
+                   target: target,
                  )
       end
     end
 
     def composer_access
-      render json: { allowed: !SiteSetting.nextcloud_office_category_moderators_only || composer_target.present? }
+      render json: {
+               allowed:
+                 !SiteSetting.nextcloud_office_category_moderators_only || composer_target.present?,
+             }
     end
 
     def office_attachments
@@ -172,8 +176,7 @@ module ::DiscourseNextcloudOffice
     def authorize_composer_target!
       return nil unless SiteSetting.nextcloud_office_category_moderators_only
 
-      composer_target ||
-        raise(RequestError.new(:cloud_action_not_allowed, status: :forbidden))
+      composer_target || raise(RequestError.new(:cloud_action_not_allowed, status: :forbidden))
     end
 
     def composer_payload_params

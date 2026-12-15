@@ -3,7 +3,16 @@
 module ::DiscourseNextcloudOffice
   class Operation < ActiveRecord::Base
     self.table_name = "nextcloud_office_operations"
-    STATES = %w[pending file_created completed failed unknown publishing discarding discarded].freeze
+    STATES = %w[
+      pending
+      file_created
+      completed
+      failed
+      unknown
+      publishing
+      discarding
+      discarded
+    ].freeze
 
     belongs_to :user
     validates :state, inclusion: { in: STATES }

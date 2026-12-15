@@ -37,8 +37,7 @@ module ::DiscourseNextcloudOffice
       "xlsx" => {
         main: "xl/workbook.xml",
         root: "workbook",
-        content_type:
-          "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml",
+        content_type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml",
       },
       "pptx" => {
         main: "ppt/presentation.xml",
@@ -95,7 +94,10 @@ module ::DiscourseNextcloudOffice
     private
 
     def invalid_content
-      ::DiscourseNextcloudOffice::RequestError.new(:invalid_file_content, status: :unsupported_media_type)
+      ::DiscourseNextcloudOffice::RequestError.new(
+        :invalid_file_content,
+        status: :unsupported_media_type,
+      )
     end
 
     def open_zip
@@ -162,16 +164,14 @@ module ::DiscourseNextcloudOffice
       eocd = tail.byteslice(position, EOCD_MIN_BYTES)
       raise invalid_content if eocd.nil? || eocd.bytesize < EOCD_MIN_BYTES
 
-      disk, central_disk, disk_entries, entries, central_size, central_offset = eocd.unpack("@4vvvvVV")
+      disk, central_disk, disk_entries, entries, central_size, central_offset =
+        eocd.unpack("@4vvvvVV")
       raise invalid_content if disk != 0 || central_disk != 0 || disk_entries != entries
       raise invalid_content if entries > @limits[:max_entries]
       raise invalid_content if central_size > @limits[:max_central_directory_bytes]
       raise invalid_content if central_size.zero? || central_offset + central_size > size
 
-      parse_central_records(
-        read_bytes(path, central_size, central_offset),
-        expected: entries,
-      )
+      parse_central_records(read_bytes(path, central_size, central_offset), expected: entries)
     end
 
     def parse_central_records(data, expected:)
@@ -260,7 +260,9 @@ module ::DiscourseNextcloudOffice
         rels
           .xpath("//*[local-name()='Relationship']")
           .find { |node| node["Type"].to_s.end_with?("/officeDocument") }
-      raise invalid_content if office_rel.nil? || normalize_part(office_rel["Target"]) != spec[:main]
+      if office_rel.nil? || normalize_part(office_rel["Target"]) != spec[:main]
+        raise invalid_content
+      end
 
       main = read_xml(zip, spec[:main])
       raise invalid_content if main.root&.name != spec[:root]
@@ -328,7 +330,9 @@ module ::DiscourseNextcloudOffice
     def manifest_root_matches?(manifest, mime)
       manifest
         .xpath("//*[local-name()='file-entry']")
-        .any? { |node| attribute(node, "full-path") == "/" && attribute(node, "media-type") == mime }
+        .any? do |node|
+          attribute(node, "full-path") == "/" && attribute(node, "media-type") == mime
+        end
     end
 
     def manifest_lists_content?(manifest)
@@ -365,7 +369,7 @@ module ::DiscourseNextcloudOffice
     def parse_xml(data)
       raise invalid_content if data.match?(/<!DOCTYPE|<!ENTITY/i)
 
-      ::Nokogiri::XML(data) { |config| config.strict.nonet }
+      ::Nokogiri.XML(data) { |config| config.strict.nonet }
     rescue ::Nokogiri::XML::SyntaxError
       raise invalid_content
     end

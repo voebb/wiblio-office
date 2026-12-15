@@ -37,11 +37,11 @@ RSpec.describe DiscourseNextcloudOffice::PackageValidator do
 
   it "rejects empty, malformed and generic ZIP packages" do
     expect_invalid(empty_office_file, format: "docx")
-    expect_invalid(build_office_package({ "readme.txt" => "not an office package" }), format: "docx")
     expect_invalid(
-      build_office_package({ "word/document.xml" => "<w:document/>" }),
+      build_office_package({ "readme.txt" => "not an office package" }),
       format: "docx",
     )
+    expect_invalid(build_office_package({ "word/document.xml" => "<w:document/>" }), format: "docx")
   end
 
   it "rejects macro-enabled packages" do
@@ -73,7 +73,12 @@ RSpec.describe DiscourseNextcloudOffice::PackageValidator do
         "<manifest:encryption-data/></manifest:manifest>",
       )
     expect_invalid(
-      modified_office_package("upload.odt", replace: { "META-INF/manifest.xml" => encrypted_manifest }),
+      modified_office_package(
+        "upload.odt",
+        replace: {
+          "META-INF/manifest.xml" => encrypted_manifest,
+        },
+      ),
       format: "odt",
     )
   end
@@ -124,15 +129,17 @@ RSpec.describe DiscourseNextcloudOffice::PackageValidator do
 
   it "enforces the extraction time budget" do
     calls = 0
-    clock = -> {
+    clock = -> do
       calls += 1
       calls == 1 ? 0.0 : 6.0
-    }
+    end
 
     expect_invalid(
       office_fixture_path("upload.docx"),
       format: "docx",
-      limits: { max_seconds: 5.0 },
+      limits: {
+        max_seconds: 5.0,
+      },
       clock: clock,
     )
   end
@@ -150,9 +157,7 @@ RSpec.describe DiscourseNextcloudOffice::PackageValidator do
 
   it "rejects symlink entries" do
     path =
-      build_raw_zip(
-        [{ name: "word/link.xml", data: "../../../../etc/passwd", mode: 0o120777 }],
-      )
+      build_raw_zip([{ name: "word/link.xml", data: "../../../../etc/passwd", mode: 0o120777 }])
 
     validator = described_class.new(path, format: "docx")
     expect(validator.send(:central_directory).first[:mode] & 0o170000).to eq(0o120000)
@@ -184,7 +189,9 @@ RSpec.describe DiscourseNextcloudOffice::PackageValidator do
   it "does not create its own temporary files while inspecting a package" do
     allow(Tempfile).to receive(:new).and_call_original
 
-    expect(described_class.validate!(office_fixture_path("upload.docx"), format: "docx")).to eq(true)
+    expect(described_class.validate!(office_fixture_path("upload.docx"), format: "docx")).to eq(
+      true,
+    )
     expect(Tempfile).not_to have_received(:new)
   end
 

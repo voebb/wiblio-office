@@ -38,7 +38,9 @@ RSpec.describe "Importing a Nextcloud Office attachment" do
     stub_request(:get, "#{url}/download").to_return(
       status: 200,
       body: @office_files.fetch(path),
-      headers: { "Content-Disposition" => 'attachment; filename="Plan.docx"' },
+      headers: {
+        "Content-Disposition" => 'attachment; filename="Plan.docx"',
+      },
     )
   end
 
@@ -57,7 +59,10 @@ RSpec.describe "Importing a Nextcloud Office attachment" do
     expect(end_button.text).not_to include("Import as a Discourse attachment")
     end_button.click
     expect(page).to have_css(".nextcloud-office-end")
-    expect(page).to have_css("meta[name='discourse_theme_id'][content='#{Theme.foundation_theme.id}']", visible: :all)
+    expect(page).to have_css(
+      "meta[name='discourse_theme_id'][content='#{Theme.foundation_theme.id}']",
+      visible: :all,
+    )
     [[1440, 1000], [1024, 900], [768, 1024], [320, 800]].each do |width, height|
       page.current_window.resize_to(width, height)
       findings = page.evaluate_script(<<~JS)
@@ -84,9 +89,7 @@ RSpec.describe "Importing a Nextcloud Office attachment" do
       expect(findings).to eq([]), "#{width}x#{height}: #{findings.join(", ")}"
     end
     page.current_window.resize_to(1440, 1000)
-    expect(page).to have_content(
-      "The Nextcloud file and its shares stay unchanged.",
-    )
+    expect(page).to have_content("The Nextcloud file and its shares stay unchanged.")
     find('.nextcloud-office-end button[type="submit"]').click
 
     expect(page).to have_css(".nextcloud-office-end [role='status']")

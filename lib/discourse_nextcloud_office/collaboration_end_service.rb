@@ -34,12 +34,23 @@ module ::DiscourseNextcloudOffice
         end
       end
     rescue Timeout::Error
-      raise RequestError.new(:operation_unknown, status: :gateway_timeout, diagnostic_code: :operation_timeout), cause: nil
+      raise RequestError.new(
+              :operation_unknown,
+              status: :gateway_timeout,
+              diagnostic_code: :operation_timeout,
+            ),
+            cause: nil
     rescue NextcloudError => error
       if error.error_code == "share_download_unavailable"
-        raise RequestError.new(:share_download_unavailable, status: :unprocessable_entity), cause: nil
+        raise RequestError.new(:share_download_unavailable, status: :unprocessable_entity),
+              cause: nil
       end
-      raise RequestError.new(:operation_unknown, status: :bad_gateway, diagnostic_code: error.error_code), cause: nil
+      raise RequestError.new(
+              :operation_unknown,
+              status: :bad_gateway,
+              diagnostic_code: error.error_code,
+            ),
+            cause: nil
     end
 
     private
@@ -97,9 +108,10 @@ module ::DiscourseNextcloudOffice
 
     def download!(entry, row, upload_owner)
       Tempfile.create("office-import-", binmode: true) do |temp|
-        disposition = @client.download_public_share(entry[:token], max_bytes: Limits.max_file_bytes) do |chunk|
-          temp.write(chunk)
-        end
+        disposition =
+          @client.download_public_share(entry[:token], max_bytes: Limits.max_file_bytes) do |chunk|
+            temp.write(chunk)
+          end
         name = file_name(disposition)
         format = File.extname(name).delete_prefix(".").downcase
         if OfficeFormat::UPLOAD_FORMATS.exclude?(format)
@@ -121,10 +133,12 @@ module ::DiscourseNextcloudOffice
     end
 
     def file_name(disposition)
-      name = disposition.to_s[/;\s*filename\*=UTF-8''([^;]+)(?:;|\z)/i, 1] ||
-        disposition.to_s[/;\s*filename="([^"]+)"/i, 1]
+      name =
+        disposition.to_s[/;\s*filename\*=UTF-8''([^;]+)(?:;|\z)/i, 1] ||
+          disposition.to_s[/;\s*filename="([^"]+)"/i, 1]
       name = URI::DEFAULT_PARSER.unescape(name.to_s).force_encoding(Encoding::UTF_8)
-      if !name.valid_encoding? || name.blank? || name.bytesize > 255 || name.match?(%r{[/\\[:cntrl:]]})
+      if !name.valid_encoding? || name.blank? || name.bytesize > 255 ||
+           name.match?(%r{[/\\[:cntrl:]]})
         raise RequestError.new(:unsupported_file_type, status: :unsupported_media_type)
       end
       name.sub(UUID_PREFIX, "")
@@ -168,7 +182,14 @@ module ::DiscourseNextcloudOffice
 
     def authorize!(user, post)
       unless AttachmentPromotionService.authorizes?(user, post)
-        code = SiteSetting.nextcloud_office_category_moderators_only ? :cloud_action_not_allowed : :collaboration_not_available
+        code =
+          (
+            if SiteSetting.nextcloud_office_category_moderators_only
+              :cloud_action_not_allowed
+            else
+              :collaboration_not_available
+            end
+          )
         raise RequestError.new(code, status: :not_found)
       end
     end

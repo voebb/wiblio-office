@@ -25,7 +25,11 @@ module ::DiscourseNextcloudOffice
       return Set.new if raw_by_id.empty?
 
       office_uploads_for(raw_by_id.keys)
-        .select("uploads.sha1", "uploads.extension", "upload_references.target_id AS office_post_id")
+        .select(
+          "uploads.sha1",
+          "uploads.extension",
+          "upload_references.target_id AS office_post_id",
+        )
         .each_with_object(Set.new) do |upload, result|
           post_id = upload.office_post_id
           result.add(post_id) if raw_by_id.fetch(post_id).include?(upload.short_url)

@@ -81,7 +81,9 @@ RSpec.describe DiscourseNextcloudOffice::DocumentLinksController do
       TopicLink.extract_from(other_post)
       endpoint = "/nextcloud-office/categories/#{sibling.id}/documents.json"
       get endpoint
-      expect(response.parsed_body["documents"].sole["posts"].pluck("post_id")).to eq([other_post.id])
+      expect(response.parsed_body["documents"].sole["posts"].pluck("post_id")).to eq(
+        [other_post.id],
+      )
       get counts
       expect(response.parsed_body.fetch("counts")).to eq(child.id.to_s => 1, sibling.id.to_s => 1)
       post.update!(hidden: true)

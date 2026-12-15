@@ -52,20 +52,30 @@ RSpec.describe "Nextcloud Office secret hygiene" do
   end
 
   it "never exposes invalid URLs, including embedded credentials, to clients" do
-    [
-      "https://canary-user:canary-password@cloud.example.com",
-      "https://cloud.example.com/canary-path",
-      "https://cloud.example.com/?secret=canary-query",
-      "https://cloud.example.com/#canary-fragment",
+    %w[
+      https://canary-user:canary-password@cloud.example.com
+      https://cloud.example.com/canary-path
+      https://cloud.example.com/?secret=canary-query
+      https://cloud.example.com/#canary-fragment
     ].each do |url|
       SiteSetting.nextcloud_office_base_url = url
       get "/site.json"
       expect(response.status).to eq(200)
       expect(response.parsed_body["nextcloud_office_origin"]).to be_nil
       expect(response.parsed_body["nextcloud_office_ready"]).to eq(false)
-      expect(response.body).not_to include("canary-user", "canary-password", "canary-path", "canary-query", "canary-fragment")
+      expect(response.body).not_to include(
+        "canary-user",
+        "canary-password",
+        "canary-path",
+        "canary-query",
+        "canary-fragment",
+      )
       get "/site/settings.json"
-      expect(response.body).not_to include("nextcloud_office_base_url", "canary-user", "canary-password")
+      expect(response.body).not_to include(
+        "nextcloud_office_base_url",
+        "canary-user",
+        "canary-password",
+      )
     end
   end
 

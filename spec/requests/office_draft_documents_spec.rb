@@ -150,40 +150,39 @@ RSpec.describe DiscourseNextcloudOffice::OperationsController do
   it "requires the password again when publishing a protected draft and replays the same share" do
     stub_private_upload
     post endpoint,
-         params: request_data.merge(
-           file_type: "docx",
-           file_name: "Plan.docx",
-           protected_share: "true",
-         )
+         params:
+           request_data.merge(file_type: "docx", file_name: "Plan.docx", protected_share: "true")
     expect(response.status).to eq(200)
 
     publish
 
     expect(response.status).to eq(422)
     expect(response.parsed_body["error_code"]).to eq("draft_password_required")
-    expect(WebMock).not_to have_requested(:post, %r{\A#{shares_url}})
+    expect(WebMock).not_to have_requested(:post, /\A#{shares_url}/)
 
     password = "SyntheticReviewPassword1"
     policy_url = "#{origin}/ocs/v2.php/apps/password_policy/api/v1/validate"
     stub_request(:post, policy_url).with(query: { format: "json" }).to_return(ocs({ passed: true }))
     creation =
-      stub_request(:post, shares_url).with(query: { format: "json" }).to_return do |request|
-        fields = URI.decode_www_form(request.body).to_h
-        expect(fields["password"]).to eq(password)
-        ocs(
-          {
-            id: "77",
-            path: fields.fetch("path"),
-            uid_owner: "office-service",
-            item_type: "file",
-            share_type: 3,
-            permissions: 3,
-            password: "redacted",
-            url: "#{origin}/s/DraftToken",
-            token: "DraftToken",
-          },
-        )
-      end
+      stub_request(:post, shares_url)
+        .with(query: { format: "json" })
+        .to_return do |request|
+          fields = URI.decode_www_form(request.body).to_h
+          expect(fields["password"]).to eq(password)
+          ocs(
+            {
+              id: "77",
+              path: fields.fetch("path"),
+              uid_owner: "office-service",
+              item_type: "file",
+              share_type: 3,
+              permissions: 3,
+              password: "redacted",
+              url: "#{origin}/s/DraftToken",
+              token: "DraftToken",
+            },
+          )
+        end
     publish(share_password: password)
     expect(response.status).to eq(200)
     result = response.parsed_body

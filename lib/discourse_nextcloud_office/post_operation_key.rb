@@ -12,7 +12,10 @@ module ::DiscourseNextcloudOffice
 
       nonce, signature = key.split("_", 2)
       if nonce&.match?(/\A[0-9a-f]{32}\z/) &&
-           ActiveSupport::SecurityUtils.secure_compare(signature.to_s, sign(nonce, action, user, post))
+           ActiveSupport::SecurityUtils.secure_compare(
+             signature.to_s,
+             sign(nonce, action, user, post),
+           )
         return
       end
 
@@ -20,7 +23,11 @@ module ::DiscourseNextcloudOffice
     end
 
     def self.sign(nonce, action, user, post)
-      key = Rails.application.key_generator.generate_key("discourse-nextcloud-office/post-operation", 32)
+      key =
+        Rails.application.key_generator.generate_key(
+          "discourse-nextcloud-office/post-operation",
+          32,
+        )
       OpenSSL::HMAC.hexdigest("SHA256", key, [action, user.id, post.id, nonce].join(":"))
     end
     private_class_method :sign

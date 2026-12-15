@@ -91,9 +91,13 @@ RSpec.describe DiscourseNextcloudOffice::Configuration do
     end
 
     it "rejects absolute, traversal and backslash paths" do
-      ["/Community", "Community/../Secrets", "Community//Discourse", "Community\\Discourse", "."].each do |value|
-        expect(configuration(folder: value).problems).to include(:folder_invalid)
-      end
+      [
+        "/Community",
+        "Community/../Secrets",
+        "Community//Discourse",
+        "Community\\Discourse",
+        ".",
+      ].each { |value| expect(configuration(folder: value).problems).to include(:folder_invalid) }
     end
   end
 end

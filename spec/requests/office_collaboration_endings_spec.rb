@@ -15,7 +15,9 @@ RSpec.describe DiscourseNextcloudOffice::OperationsController do
   let(:dav_url) { "#{origin}/public.php/dav/files/#{token}" }
   let(:document) { File.binread(office_fixture_path("upload.docx")) }
   fab!(:topic)
-  let(:article) { Fabricate(:post, topic: topic, user: author, raw: "Before.\n\n#{share_url}\n\nAfter.") }
+  let(:article) do
+    Fabricate(:post, topic: topic, user: author, raw: "Before.\n\n#{share_url}\n\nAfter.")
+  end
 
   before do
     enable_current_plugin
@@ -60,7 +62,7 @@ RSpec.describe DiscourseNextcloudOffice::OperationsController do
 
       expect(response.status).to eq(200)
       expect(response.parsed_body["collaborations"].pluck("url")).to eq([share_url])
-      expect(WebMock).not_to have_requested(:any, %r{\A#{Regexp.escape(origin)}})
+      expect(WebMock).not_to have_requested(:any, /\A#{Regexp.escape(origin)}/)
     end
 
     it "omits Nextcloud URLs that appear only in Markdown code" do
@@ -91,7 +93,7 @@ RSpec.describe DiscourseNextcloudOffice::OperationsController do
 
       submit(second, operation_key: key)
       expect(response.status).to eq(409)
-      expect(WebMock).not_to have_requested(:any, %r{\A#{Regexp.escape(origin)}})
+      expect(WebMock).not_to have_requested(:any, /\A#{Regexp.escape(origin)}/)
 
       stub_request(:get, download_url).to_return(status: 303, headers: { "Location" => dav_url })
       stub_request(:get, dav_url).to_return(download_response)
@@ -130,11 +132,15 @@ RSpec.describe DiscourseNextcloudOffice::OperationsController do
       original_version = article.version
       redirect =
         stub_request(:get, download_url)
-          .with { |request| !request.headers.key?("Authorization") && !request.headers.key?("Cookie") }
+          .with do |request|
+            !request.headers.key?("Authorization") && !request.headers.key?("Cookie")
+          end
           .to_return(status: 302, headers: { "Location" => dav_url })
       download =
         stub_request(:get, dav_url)
-          .with { |request| !request.headers.key?("Authorization") && !request.headers.key?("Cookie") }
+          .with do |request|
+            !request.headers.key?("Authorization") && !request.headers.key?("Cookie")
+          end
           .to_return(download_response)
 
       submit(article)
@@ -148,7 +154,7 @@ RSpec.describe DiscourseNextcloudOffice::OperationsController do
       expect(article.version).to eq(original_version + 1)
       expect(redirect).to have_been_requested.once
       expect(download).to have_been_requested.once
-      expect(WebMock).not_to have_requested(:delete, %r{\A#{Regexp.escape(origin)}})
+      expect(WebMock).not_to have_requested(:delete, /\A#{Regexp.escape(origin)}/)
     end
 
     it "replaces the clickable URL and preserves the same URL in a code block and adjoining punctuation" do
@@ -191,7 +197,7 @@ RSpec.describe DiscourseNextcloudOffice::OperationsController do
       expect(response.status).to eq(404)
       expect(response.parsed_body["error_code"]).to eq("collaboration_not_available")
       expect(example.reload.raw).to eq(raw)
-      expect(WebMock).not_to have_requested(:any, %r{\A#{Regexp.escape(origin)}})
+      expect(WebMock).not_to have_requested(:any, /\A#{Regexp.escape(origin)}/)
     end
 
     it "follows Nextcloud's 303 download redirect to the public DAV path" do
@@ -208,13 +214,12 @@ RSpec.describe DiscourseNextcloudOffice::OperationsController do
     end
 
     it "refuses a protected or download-disabled share and follows no unexpected redirect" do
-      stub_request(:get, download_url)
-        .to_return(
-          { status: 403 },
-          { status: 302, headers: { "Location" => "#{share_url}/authenticate" } },
-          { status: 303, headers: { "Location" => "https://elsewhere.example.com/file.docx" } },
-          { status: 302, headers: { "Location" => "https://elsewhere.example.com/file.docx" } },
-        )
+      stub_request(:get, download_url).to_return(
+        { status: 403 },
+        { status: 302, headers: { "Location" => "#{share_url}/authenticate" } },
+        { status: 303, headers: { "Location" => "https://elsewhere.example.com/file.docx" } },
+        { status: 302, headers: { "Location" => "https://elsewhere.example.com/file.docx" } },
+      )
       article
 
       expect do
@@ -243,7 +248,7 @@ RSpec.describe DiscourseNextcloudOffice::OperationsController do
         expect(response.status).to eq(404)
       end.not_to change(DiscourseNextcloudOffice::CollaborationRestore, :count)
 
-      expect(WebMock).not_to have_requested(:any, %r{\A#{Regexp.escape(origin)}})
+      expect(WebMock).not_to have_requested(:any, /\A#{Regexp.escape(origin)}/)
     end
 
     it "rechecks the contributor's permission after the download and leaves the post untouched" do
@@ -294,7 +299,10 @@ RSpec.describe DiscourseNextcloudOffice::OperationsController do
       original = article.raw
       download =
         stub_request(:get, download_url).to_return do
-          Post.where(id: article.id).update_all(raw: "#{original}\n\nNew edit.", version: article.version + 1)
+          Post.where(id: article.id).update_all(
+            raw: "#{original}\n\nNew edit.",
+            version: article.version + 1,
+          )
           download_response
         end
 
@@ -377,12 +385,13 @@ RSpec.describe DiscourseNextcloudOffice::OperationsController do
 
     it "rejects oversized requests before any import work" do
       article
-      expect do
-        submit(article, padding: "x" * 17.kilobytes)
-      end.not_to change(DiscourseNextcloudOffice::CollaborationRestore, :count)
+      expect do submit(article, padding: "x" * 17.kilobytes) end.not_to change(
+        DiscourseNextcloudOffice::CollaborationRestore,
+        :count,
+      )
 
       expect(response.status).to eq(413)
-      expect(WebMock).not_to have_requested(:any, %r{\A#{Regexp.escape(origin)}})
+      expect(WebMock).not_to have_requested(:any, /\A#{Regexp.escape(origin)}/)
     end
 
     it "limits staff mutations separately from both inventories" do
@@ -403,7 +412,7 @@ RSpec.describe DiscourseNextcloudOffice::OperationsController do
 
       expect(response.status).to eq(429)
       expect(response.headers["Retry-After"].to_i).to be_positive
-      expect(WebMock).not_to have_requested(:any, %r{\A#{Regexp.escape(origin)}})
+      expect(WebMock).not_to have_requested(:any, /\A#{Regexp.escape(origin)}/)
     end
 
     it "refuses full slots and releases only its own slot after a network timeout" do

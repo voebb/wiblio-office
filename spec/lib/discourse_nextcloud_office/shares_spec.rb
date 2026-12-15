@@ -234,8 +234,6 @@ RSpec.describe DiscourseNextcloudOffice::Shares do
     stub_request(:post, endpoint).with(query: { format: "json" }).to_return(
       body: envelope(share.merge("url" => "https://cloud.example.com:8443/s/SyntheticToken123")),
     )
-    expect(adapter.create!(path)[:url]).to eq(
-      "https://cloud.example.com:8443/s/SyntheticToken123",
-    )
+    expect(adapter.create!(path)[:url]).to eq("https://cloud.example.com:8443/s/SyntheticToken123")
   end
 end

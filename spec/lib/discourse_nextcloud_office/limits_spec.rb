@@ -68,7 +68,8 @@ RSpec.describe DiscourseNextcloudOffice::Limits do
   describe ".assert_office_file_size!" do
     it "rejects files above the effective limit" do
       SiteSetting.nextcloud_office_max_file_size_mb = 1
-      file = Struct.new(:tempfile).new(Tempfile.new.tap { |temp| temp.write("x" * (1.megabyte + 1)) })
+      file =
+        Struct.new(:tempfile).new(Tempfile.new.tap { |temp| temp.write("x" * (1.megabyte + 1)) })
 
       expect_error("file_too_large") { described_class.assert_office_file_size!(file) }
     ensure
@@ -110,9 +111,9 @@ RSpec.describe DiscourseNextcloudOffice::Limits do
     it "raises a safe 415 for formats the site does not accept" do
       SiteSetting.authorized_extensions = "jpg"
 
-      expect {
-        described_class.assert_upload_allowed!("docx", user: user)
-      }.to raise_error(DiscourseNextcloudOffice::RequestError) do |error|
+      expect { described_class.assert_upload_allowed!("docx", user: user) }.to raise_error(
+        DiscourseNextcloudOffice::RequestError,
+      ) do |error|
         expect(error.error_code).to eq("file_type_not_allowed")
         expect(error.status).to eq(:unsupported_media_type)
       end

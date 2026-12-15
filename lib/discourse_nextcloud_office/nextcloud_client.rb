@@ -99,12 +99,12 @@ module ::DiscourseNextcloudOffice
       target = "/public.php/dav/files/#{token}"
       response = stream_public_file(path, max_bytes: max_bytes, &block)
       if response.redirect?
-        raise NextcloudError.new(:share_download_unavailable) unless public_share_redirect?(response, target)
+        unless public_share_redirect?(response, target)
+          raise NextcloudError.new(:share_download_unavailable)
+        end
         response = stream_public_file(target, max_bytes: max_bytes, &block)
       end
-      if response.status != 200
-        raise NextcloudError.new(:share_download_unavailable)
-      end
+      raise NextcloudError.new(:share_download_unavailable) if response.status != 200
       response.header("content-disposition")
     end
 

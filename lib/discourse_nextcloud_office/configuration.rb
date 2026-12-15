@@ -90,8 +90,8 @@ module ::DiscourseNextcloudOffice
       return problem(:username_missing) if stripped.empty?
 
       invalid =
-        stripped.length > MAX_USERNAME_LENGTH || stripped != raw ||
-          stripped.match?(%r{[/\\]}) || stripped.match?(/[[:cntrl:]]/)
+        stripped.length > MAX_USERNAME_LENGTH || stripped != raw || stripped.match?(%r{[/\\]}) ||
+          stripped.match?(/[[:cntrl:]]/)
       return problem(:username_invalid) if invalid
 
       stripped
@@ -102,8 +102,7 @@ module ::DiscourseNextcloudOffice
       return problem(:app_password_missing) if raw.empty?
 
       invalid =
-        raw.length > MAX_APP_PASSWORD_LENGTH || raw != raw.strip ||
-          raw.match?(/[[:cntrl:]]/)
+        raw.length > MAX_APP_PASSWORD_LENGTH || raw != raw.strip || raw.match?(/[[:cntrl:]]/)
       return problem(:app_password_invalid) if invalid
 
       raw

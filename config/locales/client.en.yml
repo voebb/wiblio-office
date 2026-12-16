@@ -1,4 +1,9 @@
 en:
+  admin_js:
+    admin:
+      site_settings:
+        categories:
+          discourse_nextcloud_office: "Wiblio Office"
   js:
     nextcloud_office:
       title: "Create an Office document"

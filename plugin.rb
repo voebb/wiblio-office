@@ -3,9 +3,11 @@
 # name: discourse-nextcloud-office
 # about: Create and transfer Office documents from the composer to Nextcloud.
 # version: 0.1.0
-# authors: Ralf Stockmann
-# url: https://github.com/rstockm/discourse-nextcloud-word
+# authors: Wiblio
+# url: https://github.com/voebb/wiblio-office
 # required_version: 2026.10.0
+
+# Original by Ralf Stockmann. Further development by enstef.
 
 enabled_site_setting :nextcloud_office_enabled
 

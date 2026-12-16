@@ -1,4 +1,4 @@
-plugins:
+discourse_nextcloud_office:
   nextcloud_office_enabled:
     default: false
     client: true

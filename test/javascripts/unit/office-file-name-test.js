@@ -5,7 +5,7 @@ import {
   suggestedFileName,
 } from "discourse/plugins/discourse-nextcloud-office/discourse/lib/office-file-name";
 
-module("Unit | Nextcloud Office | File name suggestion", function () {
+module("Unit | Wiblio Office | File name suggestion", function () {
   test("separates the fixed suffix without losing dots inside the name", function (assert) {
     for (const format of ["docx", "xlsx", "pptx"]) {
       assert.strictEqual(

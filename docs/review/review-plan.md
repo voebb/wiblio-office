@@ -1,4 +1,4 @@
-# Review-Plan für Discourse Nextcloud Office
+# Review-Plan für Wiblio Office
 
 ## Prüfstand
 

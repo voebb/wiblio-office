@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-RSpec.describe "Importing a Nextcloud Office attachment" do
+RSpec.describe "Importing a Wiblio Office attachment" do
   include OfficeNextcloudHelpers
   include OfficePackageHelpers
 

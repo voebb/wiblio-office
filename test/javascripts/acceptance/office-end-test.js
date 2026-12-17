@@ -5,7 +5,7 @@ import { test } from "qunit";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
 import NextcloudOfficeEnd from "discourse/plugins/discourse-nextcloud-office/discourse/components/modal/nextcloud-office-end";
 
-acceptance("Nextcloud Office | Import attachment", function (needs) {
+acceptance("Wiblio Office | Import attachment", function (needs) {
   needs.user();
   needs.settings({ nextcloud_office_enabled: true });
 

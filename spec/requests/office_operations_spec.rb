@@ -315,7 +315,7 @@ RSpec.describe "Office document operations" do
     operation = DiscourseNextcloudOffice::Operation.last
     expect(operation.state).to eq("file_created")
     correlation_id = response.parsed_body.fetch("correlation_id")
-    warnings = logger.warnings.grep(/\[Nextcloud Office\]/)
+    warnings = logger.warnings.grep(/\[Wiblio Office\]/)
     expect(warnings).to contain_exactly(
       a_string_including(
         "correlation_id=#{correlation_id}",

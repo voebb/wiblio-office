@@ -1,4 +1,4 @@
-# Discourse Nextcloud Office: technical reference
+# Wiblio Office technical reference
 
 **Review snapshot: 27 November 2026 · Plugin `discourse-nextcloud-office` 0.1.0**
 

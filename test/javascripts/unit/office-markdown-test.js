@@ -1,7 +1,7 @@
 import { module, test } from "qunit";
 import { standaloneOfficeUrl } from "discourse/plugins/discourse-nextcloud-office/discourse/lib/office-markdown";
 
-module("Unit | Nextcloud Office | Standalone URL", function () {
+module("Unit | Wiblio Office | Standalone URL", function () {
   test("keeps direct and protected URLs unchanged on a separate line without labels", function (assert) {
     for (const url of [
       "https://cloud.example.com/index.php/apps/richdocuments/public?shareToken=SyntheticToken",

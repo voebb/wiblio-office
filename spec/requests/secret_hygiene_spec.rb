@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-RSpec.describe "Nextcloud Office secret hygiene" do
+RSpec.describe "Wiblio Office secret hygiene" do
   include OfficePackageHelpers
   include OfficeNextcloudHelpers
 

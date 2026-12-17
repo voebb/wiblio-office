@@ -10,7 +10,7 @@ import { test } from "qunit";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
 import OfficeDestination from "discourse/plugins/discourse-nextcloud-office/discourse/components/modal/nextcloud-office-destination";
 
-acceptance("Nextcloud Office | Upload destination dialog", function (needs) {
+acceptance("Wiblio Office | Upload destination dialog", function (needs) {
   needs.user();
   needs.settings({ nextcloud_office_enabled: true });
 

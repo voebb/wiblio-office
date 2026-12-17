@@ -1,8 +1,8 @@
-# Discourse Nextcloud Office: functional guide
+# Wiblio Office functional guide
 
 **Review snapshot: 27 November 2026 · Plugin `discourse-nextcloud-office` 0.1.0**
 
-Discourse Nextcloud Office lets forum users create or copy Office documents into
+Wiblio Office lets forum users create or copy Office documents into
 Nextcloud and share an editing link in a Discourse post. Nextcloud opens the
 document in Collabora. In the other direction, the plugin can download a version
 exposed by a Nextcloud share and attach that copy to a Discourse post. This guide

@@ -17,7 +17,7 @@ import OfficeUploadObserver from "discourse/plugins/discourse-nextcloud-office/d
 import OfficeUploadReference from "discourse/plugins/discourse-nextcloud-office/discourse/lib/office-upload-reference";
 
 module(
-  "Integration | Nextcloud Office | Completed native upload",
+  "Integration | Wiblio Office | Completed native upload",
   function (hooks) {
     setupRenderingTest(hooks);
 

@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 module ::DiscourseNextcloudOffice
-  # Shared request boundary for every Nextcloud Office endpoint.
+  # Shared request boundary for every Wiblio Office endpoint.
   #
   # Guard order is deliberate: plugin state, session (never API keys), account
   # state and configuration are checked before any action can touch Nextcloud.
@@ -69,7 +69,7 @@ module ::DiscourseNextcloudOffice
     def render_office_error_response(error)
       if error.diagnostic_code
         message =
-          "[Nextcloud Office] correlation_id=#{office_correlation_id} action=#{action_name} " \
+          "[Wiblio Office] correlation_id=#{office_correlation_id} action=#{action_name} " \
             "error_code=#{error.error_code} diagnostic_code=#{error.diagnostic_code}"
         message += " operation_id=#{error.operation_id}" if error.operation_id
         Rails.logger.warn(message)

@@ -1,4 +1,4 @@
-# Discourse Nextcloud Office
+# Wiblio Office
 
 Bestand: Discourse-Plugin für Nextcloud WebDAV/OCS. Collabora wird über Nextcloud
 geöffnet. Keine dauerhafte Synchronisation, keine Übernahme von Discourse-Dateirechten.

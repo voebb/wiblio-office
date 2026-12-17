@@ -1,4 +1,4 @@
-# Verifikation: Discourse Nextcloud Office
+# Verifikation von Wiblio Office
 
 Der vollständige lokale Einstieg ist `bash script/check`; `--fast` führt
 Lint und Typprüfung, RuboCop, strikte OpenSpec-Validierung, Whitespace- und

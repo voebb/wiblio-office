@@ -34,7 +34,7 @@ function buildCard({
   return root;
 }
 
-module("Unit | Nextcloud Office | Onebox labels", function () {
+module("Unit | Wiblio Office | Onebox labels", function () {
   test("registers only when enabled and a validated origin exists", function (assert) {
     for (const [enabled, origin, expected] of [
       [true, BASE_URL, true],

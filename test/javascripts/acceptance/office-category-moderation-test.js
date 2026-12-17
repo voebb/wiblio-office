@@ -15,7 +15,7 @@ const upload = {
 };
 const templateButton = "button[data-name='nextcloud-office-docx']";
 
-acceptance("Nextcloud Office | Category moderation", function (needs) {
+acceptance("Wiblio Office | Category moderation", function (needs) {
   needs.user({
     trust_level: 1,
     "user_option.composition_mode": USER_OPTION_COMPOSITION_MODES.markdown,

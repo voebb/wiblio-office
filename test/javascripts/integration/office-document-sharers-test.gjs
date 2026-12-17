@@ -4,7 +4,7 @@ import { module, test } from "qunit";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import OfficeDocumentSharers from "discourse/plugins/discourse-nextcloud-office/discourse/components/office-document-sharers";
 
-module("Integration | Nextcloud Office | Document sharers", function (hooks) {
+module("Integration | Wiblio Office | Document sharers", function (hooks) {
   setupRenderingTest(hooks);
 
   test("keeps ordinary avatars and offers both system logos", async function (assert) {

@@ -11,7 +11,7 @@ import { acceptance } from "discourse/tests/helpers/qunit-helpers";
 import { i18n } from "discourse-i18n";
 import OfficeDocument from "discourse/plugins/discourse-nextcloud-office/discourse/components/modal/nextcloud-office-document";
 
-acceptance("Nextcloud Office | Document dialog", function (needs) {
+acceptance("Wiblio Office | Document dialog", function (needs) {
   needs.user();
   needs.settings({ nextcloud_office_enabled: true });
 

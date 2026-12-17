@@ -1,4 +1,4 @@
-# Serververtrag: Nextcloud Office
+# Serververtrag für Wiblio Office
 
 Stand: 2026-10-29. Maßgeblicher Entwicklungsvertrag des Changes
 [`migrate-office-integration-to-plugin`](../../openspec/changes/migrate-office-integration-to-plugin/design.md).

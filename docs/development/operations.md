@@ -1,4 +1,4 @@
-# Betrieb: Discourse Nextcloud Office
+# Betrieb von Wiblio Office
 
 Dieses Runbook beschreibt die Einrichtung für eine eigene Testinstanz. Die
 [englische Funktionsanleitung](../review/functional-guide.md) enthält die
@@ -91,7 +91,8 @@ Einen unbestätigten Vorgang mit denselben Eingaben wiederholen. Keine neue
 Operation starten, nur weil die Antwort fehlt. Bei anhaltendem Konflikt
 nutzergebundenen Status und die Office-Korrelations-ID auswerten. Bei
 Transportfehlern und Zeitüberschreitungen im Serverlog nach der ID im Eintrag
-`[Nextcloud Office]` suchen. Der Eintrag nennt die Aktion und einen
+`[Wiblio Office]` suchen. Ältere Einträge tragen das Präfix `[Nextcloud Office]`.
+Der Eintrag nennt die Aktion und einen
 internen Fehlercode. Bei Upload- und Erstellungsfehlern kann der Eintrag auch
 die numerische ID des Vorgangs im lokalen Journal enthalten. Vor manueller
 Bereinigung eine etwaige Datei und Freigabe in Nextcloud mit dem eindeutig

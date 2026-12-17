@@ -39,7 +39,7 @@ function editorBoundary() {
 // These characterization tests expose the integration gate; they do not
 // certify the destination-choice feature or change the native uploader.
 module(
-  "Unit | Nextcloud Office | Native upload integration gate",
+  "Unit | Wiblio Office | Native upload integration gate",
   function (hooks) {
     setupTest(hooks);
 

@@ -4,7 +4,7 @@ import { acceptance } from "discourse/tests/helpers/qunit-helpers";
 import { i18n } from "discourse-i18n";
 
 for (const enabled of [true, false]) {
-  acceptance(`Nextcloud Office | Profile menu ${enabled}`, function (needs) {
+  acceptance(`Wiblio Office | Profile menu ${enabled}`, function (needs) {
     needs.user({ username: "eviltrout" });
     needs.settings({ nextcloud_office_enabled: enabled });
 

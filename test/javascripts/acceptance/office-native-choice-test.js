@@ -6,7 +6,7 @@ import { getUploadMarkdown } from "discourse/lib/uploads";
 import { acceptance, createFile } from "discourse/tests/helpers/qunit-helpers";
 
 for (const mode of ["markdown", "rich"]) {
-  acceptance(`Nextcloud Office | Native choice ${mode}`, function (needs) {
+  acceptance(`Wiblio Office | Native choice ${mode}`, function (needs) {
     needs.user({
       trust_level: 1,
       "user_option.composition_mode": USER_OPTION_COMPOSITION_MODES[mode],

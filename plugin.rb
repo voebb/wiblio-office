@@ -37,6 +37,12 @@ end
 require_relative "lib/discourse_nextcloud_office/engine"
 
 after_initialize do
+  metadata.define_singleton_method(:about) { I18n.t("nextcloud_office.plugin_description") }
+
+  reloadable_patch do
+    SiteSetting.singleton_class.prepend(DiscourseNextcloudOffice::SiteSettingLabels)
+  end
+
   on(:validate_post) do |post|
     if DiscourseNextcloudOffice::DraftLifecycle::MARKER.match?(post.raw.to_s)
       post.errors.add(:base, I18n.t("nextcloud_office.errors.unpublished_draft"))

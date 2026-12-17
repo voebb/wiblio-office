@@ -124,4 +124,4 @@ en:
         invalid_share_password: "The share password must be at most 256 bytes. Remove leading or trailing spaces, line breaks, and other control characters."
         share_password_rejected: "Nextcloud rejected the password. Choose a different, long, randomly generated password and try again."
         share_password_conflict: "The password protection of the existing Nextcloud share could not be confirmed for this request. Check the existing share and try again with the original settings."
-        not_configured: "The Nextcloud Office integration is not fully configured yet. Contact an administrator."
+        not_configured: "Wiblio Office is not fully configured yet. Contact an administrator."

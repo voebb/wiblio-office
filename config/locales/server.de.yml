@@ -1,6 +1,6 @@
 de:
   site_settings:
-    nextcloud_office_enabled: "Nextcloud-Office-Integration aktivieren. Vor der Aktivierung die Serververbindung konfigurieren."
+    nextcloud_office_enabled: "Richte die Verbindung zu Nextcloud ein, bevor du Wiblio Office aktivierst."
     nextcloud_office_category_moderators_only: "Office-Cloud-Aktionen auf globale Admins und Moderatoren der jeweiligen Kategorie beschränken. Setzt bei Aktivierung {{setting:enable_category_group_moderation}} voraus. Cloud-Aktionen sind erst in veröffentlichten Themen möglich; normale Discourse-Anhänge bleiben verfügbar."
     nextcloud_office_base_url: "HTTPS-Basis-URL der Nextcloud, zum Beispiel https://cloud.example.com. Ohne Pfad, Query oder Zugangsdaten."
     nextcloud_office_username: "Nextcloud-Servicekonto, mit dem das Plugin Dateien und Shares anlegt."
@@ -9,6 +9,16 @@ de:
     nextcloud_office_private_draft_folder: "Optionaler Ordner auf der obersten Ebene für private Office-Entwürfe. Verwende einen eigenen Ordner in einem exklusiven Dienstkonto des Plugins ohne Freigaben oder Synchronisierungs-Clients."
     nextcloud_office_max_file_size_mb: "Größte Office-Datei, die das Plugin in Megabyte annimmt. Das wirksame Limit überschreitet nie die maximale Anhangsgröße der Instanz."
   nextcloud_office:
+    plugin_description: "Mit Wiblio Office erstellst du Dokumente im Editor und überträgst sie nach Nextcloud."
+    setting_labels:
+      nextcloud_office_enabled: "Wiblio Office aktivieren"
+      nextcloud_office_category_moderators_only: "Wiblio Office auf Admins und Kategoriemoderatoren beschränken"
+      nextcloud_office_base_url: "Basis-URL für Wiblio Office"
+      nextcloud_office_username: "Benutzername für Wiblio Office"
+      nextcloud_office_app_password: "App-Passwort für Wiblio Office"
+      nextcloud_office_folder: "Zielordner für Wiblio Office"
+      nextcloud_office_private_draft_folder: "Ordner für private Entwürfe in Wiblio Office"
+      nextcloud_office_max_file_size_mb: "Maximale Dateigröße für Wiblio Office (MB)"
     category_documents:
       filename_unavailable: "Dateiname unbekannt"
     promotion:
@@ -23,7 +33,7 @@ de:
       not_logged_in: "Zum Erstellen oder Abfragen von Office-Dokumenten ist eine Anmeldung nötig."
       account_inactive: "Dieses Konto darf die Office-Integration nicht nutzen. Bitte an die Administration wenden."
       session_required: "Diese Anfrage muss aus einer angemeldeten Browser-Sitzung kommen, nicht über einen API-Schlüssel."
-      not_configured: "Die Nextcloud-Office-Integration ist noch nicht vollständig konfiguriert. Bitte an die Administration wenden."
+      not_configured: "Wiblio Office ist noch nicht vollständig eingerichtet. Bitte an die Administration wenden."
       operation_not_found: "Zu diesem Schlüssel wurde kein Office-Vorgang gefunden."
       csrf_failed: "Das Sicherheitstoken fehlt oder ist abgelaufen. Seite neu laden und erneut versuchen."
       invalid_parameters: "Die Anfrage enthält ungültige Parameter."

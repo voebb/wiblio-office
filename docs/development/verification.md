@@ -6,6 +6,23 @@ Paketprüfung durch. Der Vollcheck baut zusätzlich die Plugin-Assets und
 führt Backend-RSpec, Chromium-Systemtests und QUnit aus. Die isolierte
 Umgebung und Befehle sind in [Lokale Tests](local-tests.md) dokumentiert.
 
+## Anzeigenamen von Wiblio Office im Adminbereich
+
+Am 17.12.2026 mit der Dev-Version von Discourse `d89a9f5c051c` geprüft.
+Die acht Schlüssel unter `nextcloud_office_*` bleiben für gespeicherte Werte
+und die Plugin-API erhalten. Eine neue Einstellung braucht in beiden
+Server-Sprachdateien einen Anzeigenamen unter `nextcloud_office.setting_labels`
+und eine Beschreibung unter `site_settings`.
+
+Die [Einstellungsliste](https://github.com/discourse/discourse/blob/d89a9f5c051c2cccd37158d6f3e14ddfd707eba1/lib/site_setting_extension.rb)
+liefert der Admin-Suche die Grunddaten vor dem Aufruf von
+`site_setting_result`. Das Plugin übersetzt deshalb nur seine eigenen Namen
+vor dem sprachunabhängigen Cache und ergänzt sie als Suchbegriffe.
+`spec/lib/discourse_nextcloud_office/site_setting_labels_spec.rb` prüft
+Sprachwechsel, Suche und den deaktivierten Zustand.
+`spec/system/filter_office_settings_spec.rb` prüft die Anzeige und den Filter
+auf Deutsch und Englisch im Browser.
+
 ## Blocker für `harden-office-lifecycle-and-ui`: atomarer Löschschutz
 
 Quellprüfung vom 23. November 2026, Nextcloud v35.0.2: Der

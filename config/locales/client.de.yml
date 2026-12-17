@@ -124,4 +124,4 @@ de:
         invalid_share_password: "Das Freigabepasswort darf höchstens 256 Byte lang sein. Entferne Leerzeichen am Anfang oder Ende sowie Zeilenumbrüche und andere Steuerzeichen."
         share_password_rejected: "Nextcloud hat das Passwort abgelehnt. Wähle ein anderes, langes und zufällig erzeugtes Passwort und versuche es erneut."
         share_password_conflict: "Der Passwortschutz der vorhandenen Nextcloud-Freigabe lässt sich für diese Anfrage nicht bestätigen. Prüfe die vorhandene Freigabe und versuche es mit den ursprünglichen Angaben."
-        not_configured: "Die Nextcloud-Office-Integration ist noch nicht vollständig konfiguriert. Bitte an die Administration wenden."
+        not_configured: "Wiblio Office ist noch nicht vollständig eingerichtet. Bitte an die Administration wenden."

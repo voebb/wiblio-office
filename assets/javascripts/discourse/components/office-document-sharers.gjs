@@ -1,6 +1,8 @@
 import { hash } from "@ember/helper";
+import { avatarUrl, translateSize } from "discourse/lib/avatar-utils";
 import DLightDarkImg from "discourse/ui-kit/d-light-dark-img";
-import dAvatar from "discourse/ui-kit/helpers/d-avatar";
+
+const avatarSize = translateSize("tiny");
 
 export default <template>
   <span class="office-category-documents__avatars">
@@ -15,8 +17,16 @@ export default <template>
             @darkImg={{hash url=author.dark_avatar_template}}
             @lightImg={{hash url=author.avatar_template}}
           />
-        {{else}}
-          {{dAvatar author imageSize="tiny" alt=true}}
+        {{else if author.avatar_template}}
+          {{! Discourse 2026.10's dAvatar always emits an empty alt. }}
+          <img
+            alt={{author.username}}
+            class="avatar"
+            height={{avatarSize}}
+            src={{avatarUrl author.avatar_template avatarSize}}
+            title={{author.username}}
+            width={{avatarSize}}
+          />
         {{/if}}
       </span>
     {{/each}}

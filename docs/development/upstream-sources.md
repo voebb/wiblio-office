@@ -7,6 +7,16 @@ stehen im [Betriebsrunbook](operations.md).
 
 ## Referenzen
 
+**Avatare in der Dokumentenliste am 17. Dezember 2026.**
+Der [Avatar-Helfer in Discourse 2026.10.0](https://github.com/discourse/discourse/blob/05445c3bf999c5502ccbe1e13539a15e88d9c9a9/frontend/discourse/app/ui-kit/helpers/d-avatar.js)
+übergibt keinen Alternativtext. Die [Bildfunktion](https://github.com/discourse/discourse/blob/05445c3bf999c5502ccbe1e13539a15e88d9c9a9/frontend/discourse/app/lib/avatar-utils.js)
+setzt `alt` auf eine leere Zeichenfolge. Im geprüften
+[2026.11-Stand](https://github.com/discourse/discourse/blob/2a7c6c781e14e90a67931e4b22b668f9ed086637/frontend/discourse/app/ui-kit/helpers/d-avatar.ts)
+unterstützt der Helfer die Option `alt`. Für einzelne Avatarbilder
+verwendet Office auf beiden Ständen `avatarUrl` und `translateSize` aus
+Discourse und setzt den Benutzernamen als Alternativtext. Systembilder
+mit eigener dunkler Variante verwenden weiterhin `DLightDarkImg`.
+
 **Office-CI am 15. Dezember 2026.** Der [Discourse-Workflow](https://github.com/discourse/.github/blob/08c8935f9f3925b04488fbfc87635d0bc6048985/.github/workflows/discourse-plugin.yml)
 installiert Chromium für QUnit über den Browser-Treiber des jeweiligen Core.
 [Discourse 2026.10.0](https://github.com/discourse/discourse/blob/05445c3bf999c5502ccbe1e13539a15e88d9c9a9/lib/chrome_installed_checker.rb)

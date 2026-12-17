@@ -29,7 +29,14 @@ module("Integration | Nextcloud Office | Document sharers", function (hooks) {
       );
 
       assert.dom(".avatar").exists({ count: 2 });
-      assert.dom("img[alt='sam']").exists();
+      assert
+        .dom("img[alt='sam']")
+        .hasAttribute(
+          "src",
+          /\/images\/sam-\d+\.png$/,
+          "resolves the avatar size"
+        )
+        .hasAttribute("title", "sam", "identifies the sharer on hover");
       assert
         .dom("picture img")
         .hasAttribute("src", "/images/light.svg")

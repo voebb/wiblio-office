@@ -8,8 +8,9 @@ Mit Wiblio Office erstellst du Dokumente, Tabellen und Präsentationen direkt
 im Discourse-Editor. Du kannst auch einen vorhandenen Office-Anhang nach
 Nextcloud übertragen und mit anderen in Collabora bearbeiten.
 
-**Entwicklungsstand** · Das Plugin ist ein MVP. Die [Prüfmatrix](docs/development/verification.md)
-beschreibt die getesteten Abläufe und ihre Grenzen.
+**Vorabversion 0.2.0-rc.1** · Für Testinstanzen vorgesehen. Die
+[Release-Hinweise](docs/releases/0.2.0-rc.1.md) beschreiben die Änderungen,
+die Installation und die verbleibenden Prüfungen.
 
 ## Geteilte Dateien
 

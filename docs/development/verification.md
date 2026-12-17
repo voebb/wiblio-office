@@ -6,6 +6,39 @@ Paketprüfung durch. Der Vollcheck baut zusätzlich die Plugin-Assets und
 führt Backend-RSpec, Chromium-Systemtests und QUnit aus. Die isolierte
 Umgebung und Befehle sind in [Lokale Tests](local-tests.md) dokumentiert.
 
+## Vorabversion 0.2.0-rc.1 vom 17. Dezember 2026
+
+Die Mindestversion in `plugin.rb` ist Discourse `2026.10.0`.
+Die [Office-CI](../../.github/workflows/discourse-plugin.yml) prüft
+Pull Requests und Pushes auf `main` gegen den festen Core-Commit
+[`d89a9f5c051c`](https://github.com/discourse/discourse/commit/d89a9f5c051c2cccd37158d6f3e14ddfd707eba1)
+aus `2026.12.0-latest`. Office hat keinen automatischen Zeitplan für
+`d-compat`. Die Versionsangabe allein legt keinen Kompatibilitätsbranch an.
+
+Mit Wiblio bestanden auf diesem Core-Stand alle 354 RSpec-Beispiele
+einschließlich der Chromium-Systemtests und alle 76 QUnit-Tests. Die
+Prüfung verwendete synthetische Dokumente. Die elf Beispiele für
+geschützte Handouts brauchen das Wiblio-Hauptplugin.
+
+Für die eigenständige Installation liefen die Tests zusätzlich auf
+[Discourse 2026.10.0](https://github.com/discourse/discourse/commit/05445c3bf999c5502ccbe1e13539a15e88d9c9a9)
+und dem am Prüftag aktuellen
+[Release-Stand 2026.11](https://github.com/discourse/discourse/commit/2a7c6c781e14e90a67931e4b22b668f9ed086637).
+Auf beiden Ständen bestanden je 354 von 365 RSpec-Beispielen einschließlich
+der Chromium-Systemtests. Die elf Wiblio-Beispiele wurden jeweils übersprungen.
+Auf 2026.10 bestanden alle 76 QUnit-Tests in Firefox 157 und auf 2026.11
+alle 76 in Chrome 156. Chrome konnte den QUnit-Lauf im lokalen 2026.10-
+Container wegen der fehlenden Browser-Sandbox nicht starten. Firefox zeigte
+zunächst zwei fehlende Alternativtexte. Nach der [Korrektur für
+2026.10](upstream-sources.md#referenzen) prüfen die Tests zusätzlich die
+Auflösung der Bildgröße und den Namen im Tooltip.
+
+Die statischen Prüfungen umfassten JavaScript, CSS, TypeScript, Prettier,
+RuboCop mit der Plugin-Konfiguration, 18 OpenSpec-Prüfungen und
+`git diff --check`. Das geprüfte Laufzeitarchiv enthält 91 Dateien
+einschließlich der drei Vorlagen. Gegenüber `6aa78d6` bleiben alle
+acht Schlüssel, Vorgabewerte und Validierungsregeln erhalten.
+
 ## Anzeigenamen von Wiblio Office im Adminbereich
 
 Am 17.12.2026 mit der Dev-Version von Discourse `d89a9f5c051c` geprüft.

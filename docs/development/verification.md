@@ -10,10 +10,19 @@ Umgebung und Befehle sind in [Lokale Tests](local-tests.md) dokumentiert.
 
 Die Mindestversion in `plugin.rb` ist Discourse `2026.10.0`.
 Die [Office-CI](../../.github/workflows/discourse-plugin.yml) prüft
-Pull Requests und Pushes auf `main` gegen den festen Core-Commit
+Pushes auf `main` und Pull Requests nach `main` gegen den festen Core-Commit
 [`d89a9f5c051c`](https://github.com/discourse/discourse/commit/d89a9f5c051c2cccd37158d6f3e14ddfd707eba1)
-aus `2026.12.0-latest`. Office hat keinen automatischen Zeitplan für
-`d-compat`. Die Versionsangabe allein legt keinen Kompatibilitätsbranch an.
+aus `2026.12.0-latest`. Für Pushes und Pull Requests auf
+`d-compat/YYYY.M` verwendet sie den jeweiligen Branch `release/YYYY.M`.
+
+Der [Kompatibilitätsworkflow](../../.github/workflows/d-compat-branch.yml)
+stammt aus der [gemeinsamen Vorlage](https://github.com/voebb/discourse-workflows/blob/main/templates/d-compat-branch.yml.in).
+Sobald `main` der Standardbranch ist, prüft er montags um 02:17 Uhr UTC
+die neueste stabile Discourse-Reihe ab `2026.10`. Fehlt der Branch,
+testet er zuerst den Stand von `main` gegen den ermittelten Core-Commit.
+Nach erfolgreichem Test legt er den Branch an und startet dessen CI.
+Bestehende Branches prüft er ohne sie zu verschieben. Ältere Reihen
+müssen bei der Ersteinrichtung separat angelegt und geprüft werden.
 
 Mit Wiblio bestanden auf diesem Core-Stand alle 354 RSpec-Beispiele
 einschließlich der Chromium-Systemtests und alle 76 QUnit-Tests. Die

@@ -4,12 +4,47 @@ on:
   push:
     branches:
       - main
+      - "d-compat/*"
   pull_request:
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      candidate_core:
+        required: true
+        type: string
+
+permissions:
+  contents: read
 
 jobs:
+  target:
+    runs-on: ubuntu-latest
+    outputs:
+      core: ${{ steps.select.outputs.core }}
+    steps:
+      - id: select
+        env:
+          TARGET: ${{ github.base_ref || github.ref_name }}
+          CANDIDATE: ${{ inputs.candidate_core }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -n "$CANDIDATE" ]]; then
+            [[ "$CANDIDATE" =~ ^[0-9a-f]{40}$ ]] || exit 1
+            core="$CANDIDATE"
+          elif [[ "$TARGET" =~ ^d-compat/([0-9]{4}\.[0-9]+)$ ]]; then
+            core="release/${BASH_REMATCH[1]}"
+          elif [[ "$TARGET" == d-compat/* ]]; then
+            exit 1
+          else
+            # Keep main on the tested Discourse 2026.12.0-latest commit.
+            core=d89a9f5c051c2cccd37158d6f3e14ddfd707eba1
+          fi
+          echo "core=$core" >> "$GITHUB_OUTPUT"
+
   ci:
+    needs: target
     uses: discourse/.github/.github/workflows/discourse-plugin.yml@v1
     with:
-      # This Core resolves the Chromium installed by the shared workflow.
-      core_ref: d89a9f5c051c2cccd37158d6f3e14ddfd707eba1
+      core_ref: ${{ needs.target.outputs.core }}
       name: discourse-nextcloud-office

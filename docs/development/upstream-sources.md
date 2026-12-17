@@ -17,8 +17,13 @@ verwendet Office auf beiden Ständen `avatarUrl` und `translateSize` aus
 Discourse und setzt den Benutzernamen als Alternativtext. Systembilder
 mit eigener dunkler Variante verwenden weiterhin `DLightDarkImg`.
 
-**Office-CI am 15. Dezember 2026.** Der [Discourse-Workflow](https://github.com/discourse/.github/blob/08c8935f9f3925b04488fbfc87635d0bc6048985/.github/workflows/discourse-plugin.yml)
-installiert Chromium für QUnit über den Browser-Treiber des jeweiligen Core.
+**Office-CI am 17. Dezember 2026.** Der [Discourse-Workflow](https://github.com/discourse/.github/blob/08c8935f9f3925b04488fbfc87635d0bc6048985/.github/workflows/discourse-plugin.yml)
+verwendet `core_ref` für Pushes und wählt bei Pull Requests nach
+`d-compat/YYYY.M` automatisch `release/YYYY.M`. GitHub führt
+[zeitgesteuerte Workflows](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule)
+auf dem Standardbranch aus.
+
+Die Discourse-CI installiert Chromium für QUnit über den Browser-Treiber des jeweiligen Core.
 [Discourse 2026.10.0](https://github.com/discourse/discourse/blob/05445c3bf999c5502ccbe1e13539a15e88d9c9a9/lib/chrome_installed_checker.rb)
 sucht unter Linux im Systempfad. [Der für die CI gewählte Stand](https://github.com/discourse/discourse/blob/d89a9f5c051c2cccd37158d6f3e14ddfd707eba1/script/test-chromium)
 kann den Browser direkt über `mini_capybara_driver` auflösen.
